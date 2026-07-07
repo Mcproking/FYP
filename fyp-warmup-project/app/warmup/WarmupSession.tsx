@@ -243,6 +243,19 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     setCurrentFeedback("Warmup stopped by the user.");
   };
 
+  const skipToEnd = () => {
+    const fakeCompleted: Record<string, Record<HandSide, number>> = {};
+    for (const stage of stages) {
+      const target = stageTargetsRef.current[stage.exercise] ?? stage.targetReps;
+      fakeCompleted[stage.exercise] = stage.bilateral
+        ? { left: target, right: target, single: 0 }
+        : { left: 0, right: 0, single: target };
+    }
+    setCompletedRepsByExercise(fakeCompleted);
+    setTotalCorrectReps(totalTargetReps);
+    setSessionStatus("complete");
+  };
+
   const handleNoHandDetected = () => {
     if (sessionStatusRef.current === "stopped" || sessionStatusRef.current === "complete") {
       return;
@@ -539,6 +552,66 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
               ? "Error"
               : "Starting";
 
+  if (sessionStatus === "complete") {
+    return (
+      <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_24px_70px_rgba(15,23,42,0.08)] sm:p-10">
+        <p className="text-sm font-semibold uppercase tracking-[0.22em] text-emerald-600">Warmup complete</p>
+        <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
+          Great work — your hands will thank you later.
+        </h2>
+        <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
+          You completed {totalCorrectReps} reps across {stages.length} stretches.
+          {streakSubmitting ? " Saving your streak..." : streakMessage ? ` ${streakMessage}` : ""}
+        </p>
+
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {stages.map((stage) => {
+            const counts = completedRepsByExercise[stage.exercise];
+            return (
+              <div key={stage.exercise} className="rounded-[1.5rem] bg-slate-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">{stage.title}</p>
+                {stage.bilateral ? (
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-slate-950">L {counts?.left ?? 0} · R {counts?.right ?? 0}</p>
+                ) : (
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-slate-950">{counts?.single ?? 0} reps</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Launch a game to celebrate</p>
+          <div className="mt-3 flex flex-wrap gap-3">
+            <a href="steam://run/730" className="inline-flex items-center gap-2 rounded-[1.25rem] bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+              Play CS2
+            </a>
+            <a href="osu://" className="inline-flex items-center gap-2 rounded-[1.25rem] bg-pink-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-600">
+              Play Osu!
+            </a>
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={restartWarmup}
+            className="inline-flex items-center justify-center rounded-[1.25rem] bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
+          >
+            Restart warmup
+          </button>
+          <Link
+            href={returnTo}
+            onClick={stopCamera}
+            className="inline-flex items-center justify-center rounded-[1.25rem] border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-300"
+          >
+            Return to dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
       <section className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
@@ -549,7 +622,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
           </div>
           <div className="flex items-center gap-3">
             <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{statusLabel}</div>
-            <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{sessionStatus === "complete" || sessionStatus === "stopped" ? "Done" : `${activeStageIndex + 1}/${stages.length}`}</div>
+            <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{sessionStatus === "stopped" ? "Done" : `${activeStageIndex + 1}/${stages.length}`}</div>
           </div>
         </div>
 
@@ -560,28 +633,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
 
           <div className="absolute inset-0 flex items-end p-5 sm:p-6">
             <div className="w-full rounded-[1.5rem] border border-white/15 bg-slate-950/55 p-4 text-white backdrop-blur-md sm:p-5">
-              {sessionStatus === "complete" ? (
-                <div className="grid gap-3">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-300">Warmup complete</p>
-                  <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">You performed {totalCorrectReps} stretches across {stages.length} stretches today.</h2>
-                  <p className="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">{streakSubmitting ? "Updating your daily streak now." : streakMessage ?? "You can repeat the warmup or return to the dashboard when you are ready."}</p>
-                  <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {stages.map((stage) => {
-                      const counts = completedRepsByExercise[stage.exercise];
-                      return (
-                        <div key={stage.exercise} className="rounded-2xl bg-white/10 px-3 py-2">
-                          <p className="text-xs text-slate-300">{stage.title}</p>
-                          {stage.bilateral ? (
-                            <p className="text-sm font-semibold tabular-nums">L {counts?.left ?? 0} · R {counts?.right ?? 0}</p>
-                          ) : (
-                            <p className="text-lg font-semibold tabular-nums">{counts?.single ?? 0} reps</p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : sessionStatus === "paused" ? (
+              {sessionStatus === "paused" ? (
                 <div className="grid gap-2">
                   <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">Warmup paused</p>
                   <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{pauseReason === "backend_error" ? "The backend is having trouble right now." : "No hand detected."}</h2>
@@ -697,17 +749,23 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
           {streakMessage ? <div className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">{streakMessage}</div> : null}
 
           <div className="grid gap-3">
-            {sessionStatus !== "stopped" && sessionStatus !== "complete" ? (
+            {process.env.NODE_ENV !== "production" && sessionStatus !== "stopped" ? (
+              <button type="button" onClick={skipToEnd} className="inline-flex items-center justify-center rounded-[1.25rem] border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 transition hover:bg-amber-100">
+                [Debug] Skip to end
+              </button>
+            ) : null}
+
+            {sessionStatus !== "stopped" ? (
               <button type="button" onClick={stopWarmup} className="inline-flex items-center justify-center rounded-[1.25rem] bg-rose-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-rose-700">
                 Stop warmup
               </button>
             ) : null}
 
             <button type="button" onClick={restartWarmup} className="inline-flex items-center justify-center rounded-[1.25rem] bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
-              {sessionStatus === "complete" || sessionStatus === "stopped" ? "Restart warmup" : "Reset warmup"}
+              {sessionStatus === "stopped" ? "Restart warmup" : "Reset warmup"}
             </button>
 
-            {sessionStatus === "complete" || sessionStatus === "stopped" ? (
+            {sessionStatus === "stopped" ? (
               <Link href={returnTo} onClick={stopCamera} className="inline-flex items-center justify-center rounded-[1.25rem] border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-slate-300">
                 Return to dashboard
               </Link>
