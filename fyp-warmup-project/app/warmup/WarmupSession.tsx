@@ -761,15 +761,9 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
               </button>
             ) : null}
 
-            <button type="button" onClick={restartWarmup} className="inline-flex items-center justify-center rounded-[1.25rem] bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
-              {sessionStatus === "stopped" ? "Restart warmup" : "Reset warmup"}
-            </button>
-
-            {sessionStatus === "stopped" ? (
-              <Link href={returnTo} onClick={stopCamera} className="inline-flex items-center justify-center rounded-[1.25rem] border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-slate-300">
-                Return to dashboard
-              </Link>
-            ) : null}
+            <Link href={returnTo} onClick={stopCamera} className="inline-flex items-center justify-center rounded-[1.25rem] border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-slate-300">
+              Return to dashboard
+            </Link>
           </div>
         </div>
       </aside>
