@@ -13,7 +13,7 @@ export type WarmupStage = {
 export const WARMUP_STAGES: WarmupStage[] = [
   {
     title: "Grip squeezing",
-    instruction: "Close and open your hand in a controlled squeeze.",
+    instruction: "Close your hand in a squeeze.",
     calibration: "Close your hand in a squeeze.",
     endpoint: "/api/grip-squeeze",
     exercise: "grip_squeeze",
@@ -24,7 +24,7 @@ export const WARMUP_STAGES: WarmupStage[] = [
   },
   {
     title: "Finger spread",
-    instruction: "Spread your fingers wide, then relax back to neutral.",
+    instruction: "Open your finger and Spread wide.",
     calibration: "Open your finger and Spread wide.",
     endpoint: "/api/finger-spread",
     exercise: "finger_spread",
@@ -35,7 +35,7 @@ export const WARMUP_STAGES: WarmupStage[] = [
   },
   {
     title: "Flexing finger",
-    instruction: "Bend and curl each finger through a gentle flex.",
+    instruction: "Bend and curl index finger through a gentle flex.",
     calibration: "Bend and curl index finger with a gentle flex.",
     endpoint: "/api/flexing-finger",
     exercise: "flexing_finger",
