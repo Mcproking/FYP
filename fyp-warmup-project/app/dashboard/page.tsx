@@ -87,7 +87,7 @@ export default function DashboardPage() {
           eyebrow="Dashboard"
           title="Warm up today"
           sticky
-          actions={
+          actions={[
             <>
               <span className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700">
                 {username}
@@ -101,6 +101,7 @@ export default function DashboardPage() {
                 Logout
               </button>
             </>
+            ]
           }
         />
 

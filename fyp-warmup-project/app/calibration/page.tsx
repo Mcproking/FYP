@@ -12,6 +12,7 @@ import { WARMUP_STAGES, findStageByExercise } from "@/lib/stages";
 import StretchVideo from "@/app/components/StretchVideo";
 import { PageHeader } from "@/app/components/PageHeader";
 import { BackToDashboardLink } from "../components/BackToDashboardLink";
+import { UserEmailBadge } from "../components/UserEmailBadge";
 
 const CAPTURE_SECONDS = 5;
 const SAMPLE_INTERVAL_MS = 150;
@@ -336,7 +337,7 @@ function CalibrationContent() {
           eyebrow="Calibration"
           title="Hold the pose, calibration captures automatically"
           description={`Pick a stretch, hold the correct pose in frame for ${CAPTURE_SECONDS} seconds, and the baseline saves itself. No button needed.`}
-          actions={<BackToDashboardLink />}
+          actions={[<UserEmailBadge/>, <BackToDashboardLink />]}
         />
 
         {isFirstTime && (

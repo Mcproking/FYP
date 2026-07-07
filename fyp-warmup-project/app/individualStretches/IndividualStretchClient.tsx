@@ -41,7 +41,7 @@ export default function IndividualStretchClient({ stage }: IndividualStretchClie
   }
 
   return (
-    <RequireCalibration requiredExercises={stage.skipCalibration ? [] : [stage.exercise]}>
+    <RequireCalibration requiredExercises={[stage.exercise]}>
       <HandTrackerClient stages={[{ ...stage, targetReps: reps }]} returnTo="/dashboard" />
     </RequireCalibration>
   );

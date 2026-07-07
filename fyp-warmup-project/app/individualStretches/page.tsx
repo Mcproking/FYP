@@ -4,6 +4,8 @@ import { RequireAuth } from "@/lib/require-auth";
 import { findStageByExercise } from "@/lib/stages";
 import { PageHeader } from "@/app/components/PageHeader";
 import { BackToDashboardLink } from "@/app/components/BackToDashboardLink";
+import { UserEmailBadge } from "../components/UserEmailBadge";
+import DashboardPage from "../dashboard/page";
 
 type PoseGesturePageProps = {
   searchParams?: Promise<{
@@ -25,7 +27,7 @@ export default async function PoseGesturePage({ searchParams }: PoseGesturePageP
             description={
               stage ? stage.instruction : "We couldn't match that stretch. Pick one from the dashboard."
             }
-            actions={<BackToDashboardLink />}
+            actions={[<UserEmailBadge />, <BackToDashboardLink/>]}
           />
 
           {stage ? (

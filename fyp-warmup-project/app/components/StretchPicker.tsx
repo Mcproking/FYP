@@ -5,50 +5,19 @@ import { WARMUP_STAGES } from "@/lib/stages";
 
 function GripSqueezeIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-7 w-7">
-      <rect x="6" y="9" width="11" height="9" rx="4" className="stroke-sky-600" strokeWidth="1.6" />
-      <path
-        d="M9 9V6.5a2 2 0 0 1 4 0V9M13.5 9V6a2 2 0 0 1 4 0v3"
-        className="stroke-sky-600"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
+    <img src="/icon/grip_squeezing_icon.svg" alt="" aria-hidden="true" className="h-7 w-7" />
   );
 }
 
 function FingerSpreadIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-7 w-7">
-      <path
-        d="M12 21c-3.3 0-5.5-2.3-5.5-5.4V13M12 21v-9.5M12 21c3.3 0 5.5-2.3 5.5-5.4V13M9 11.5V6a1.4 1.4 0 0 1 2.8 0v4M12.2 11V4.8a1.4 1.4 0 0 1 2.8 0V11M15.8 12V7a1.4 1.4 0 0 1 2.8 0v6"
-        className="stroke-sky-600"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <img src="/icon/finger_stretch_icon.svg" alt="" aria-hidden="true" className="h-7 w-7" />
   );
 }
 
 function FlexingFingerIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="h-7 w-7">
-      <path
-        d="M7 21c-3 0-4-2.7-4-5V12a1.4 1.4 0 0 1 2.8 0v2.5"
-        className="stroke-sky-600"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M9 21v-3.5a1.4 1.4 0 0 1 2.8 0V18M11.8 18v-2a1.4 1.4 0 0 1 2.8 0v1M14.6 17.5c2-.5 3.4-2.4 3.4-4.5 0-2-1.2-3.8-3-5.3-1-.85-1.3-1.6-1.2-2.7"
-        className="stroke-sky-600"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <img src="/icon/flexing_finger_icon.svg" alt="" aria-hidden="true" className="h-7 w-7" />
   );
 }
 

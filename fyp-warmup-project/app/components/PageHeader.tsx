@@ -4,7 +4,7 @@ type PageHeaderProps = {
   eyebrow: string;
   title: string;
   description?: string;
-  actions?: ReactNode;
+  actions?: ReactNode[];
   sticky?: boolean;
 };
 
@@ -19,7 +19,12 @@ export function PageHeader({ eyebrow, title, description, actions, sticky }: Pag
         <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">
           {eyebrow}
         </p>
-        {actions ? <div className="flex items-center gap-3">{actions}</div> : null}
+        <div className="flex gap-3">
+        {actions?.map((action,index)=>{
+          return <div key={index} className="flex items-center gap-3">{action}</div>;
+          })}
+        {/* {actions ? <div className="flex items-center gap-3">{actions}</div> : null} */}
+        </div>
       </div>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
         {title}
