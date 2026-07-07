@@ -7,6 +7,23 @@ export class ApiNotFoundError extends Error {
   }
 }
 
+export class ApiOfflineError extends Error {
+  constructor() {
+    super("The server is currently unavailable. Please try again later.");
+    this.name = "ApiOfflineError";
+  }
+}
+
+async function apiFetch(path: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type", "application/json");
+  try {
+    return await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  } catch {
+    throw new ApiOfflineError();
+  }
+}
+
 export async function authedFetch(path: string, idToken: string | null, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json");
@@ -14,13 +31,39 @@ export async function authedFetch(path: string, idToken: string | null, init: Re
     headers.set("Authorization", `Bearer ${idToken}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
-
-  if (response.status === 404) {
-    throw new ApiNotFoundError(path);
+  try {
+    const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+    if (response.status === 404) throw new ApiNotFoundError(path);
+    return response;
+  } catch (err) {
+    if (err instanceof ApiNotFoundError) throw err;
+    throw new ApiOfflineError();
   }
+}
 
-  return response;
+export async function loginUser(email: string, password: string) {
+  const res = await apiFetch("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.detail ?? "Invalid email or password.");
+  }
+  return res.json() as Promise<{ custom_token: string }>;
+}
+
+export async function registerUser(email: string, password: string) {
+  const res = await apiFetch("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const detail: string = data.detail ?? "Could not create account.";
+    throw new Error(detail === "EMAIL_EXISTS" ? "An account with that email already exists." : detail);
+  }
+  return res.json() as Promise<{ custom_token: string }>;
 }
 
 export async function fetchDailyStreak(userId: string, idToken: string | null) {

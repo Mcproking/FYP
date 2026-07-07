@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { signInWithCustomToken } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { registerUser } from "@/lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -21,7 +22,8 @@ export default function RegisterPage() {
     const password = String(form.get("password") ?? "");
 
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
+      const { custom_token } = await registerUser(email, password);
+      await signInWithCustomToken(auth, custom_token);
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to register right now.");

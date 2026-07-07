@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithCustomToken } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { loginUser } from "@/lib/api";
 
 export default function Home() {
   const router = useRouter();
@@ -22,7 +23,8 @@ export default function Home() {
     const password = String(form.get("password") ?? "");
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const { custom_token } = await loginUser(email, password);
+      await signInWithCustomToken(auth, custom_token);
       router.push("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to login right now.");

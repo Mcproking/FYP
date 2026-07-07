@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from routes.auth import router as auth_router
 from routes.finger_spread import router as finger_spread_router
 from routes.grip_squeeze import router as grip_squeeze_router
 from routes.flexing_finger import router as flexing_finger_router
@@ -23,6 +24,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(auth_router, prefix="/api")
 
 app.include_router(finger_spread_router,
                    prefix="/api")
