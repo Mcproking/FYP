@@ -24,7 +24,7 @@ export default function RegisterPage() {
     try {
       const { custom_token } = await registerUser(email, password);
       await signInWithCustomToken(auth, custom_token);
-      router.push("/dashboard");
+      router.push("/calibration?firstTime=true");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to register right now.");
     } finally {

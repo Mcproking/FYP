@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DrawingUtils, FilesetResolver, HandLandmarker } from "@mediapipe/tasks-vision";
 import { useAuth } from "@/lib/auth-context";
 import { ApiNotFoundError, authedFetch } from "@/lib/api";
@@ -38,6 +39,9 @@ type CaptureStatus = "idle" | "counting" | "saving" | "saved";
 function CalibrationContent() {
   const { user, idToken } = useAuth();
   const userId = user?.uid ?? "";
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isFirstTime = searchParams.get("firstTime") === "true";
   const [cameraReady, setCameraReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [backendUnavailable, setBackendUnavailable] = useState(false);
@@ -334,6 +338,26 @@ function CalibrationContent() {
           description={`Pick a stretch, hold the correct pose in frame for ${CAPTURE_SECONDS} seconds, and the baseline saves itself. No button needed.`}
           actions={<BackToDashboardLink />}
         />
+
+        {isFirstTime && (
+          <div className="rounded-[2rem] border border-amber-200 bg-amber-50 p-5 sm:p-6">
+            <p className="text-sm font-semibold uppercase tracking-[0.22em] text-amber-700">Welcome</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-950">
+              Let&apos;s calibrate your hand before your first warmup.
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Calibration takes about 30 seconds per exercise and helps the app measure your personal range of motion.
+              You can always come back to recalibrate from <strong>Settings → Calibration</strong>.
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard?newUser=true")}
+              className="mt-4 bento-pill px-4 py-2 text-sm font-semibold text-slate-700"
+            >
+              Skip for now
+            </button>
+          </div>
+        )}
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)]">
           <article className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.08)]">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { useAuth } from "@/lib/auth-context";
 import { auth } from "@/lib/firebase";
@@ -15,6 +16,8 @@ import { StretchPicker } from "@/app/components/StretchPicker";
 export default function DashboardPage() {
   const { user, idToken } = useAuth();
   const username = user?.displayName ?? user?.email ?? "";
+  const searchParams = useSearchParams();
+  const [showNewUserBanner, setShowNewUserBanner] = useState(() => searchParams.get("newUser") === "true");
   const [streak, setStreak] = useState<number | null>(null);
   const [lastCompletedDate, setLastCompletedDate] = useState<string | null>(null);
   const [tip, setTip] = useState<{ title: string; description: string; quickCheck: string } | null>(null);
@@ -100,6 +103,22 @@ export default function DashboardPage() {
             </>
           }
         />
+
+        {showNewUserBanner && (
+          <div className="flex items-start justify-between gap-4 rounded-[2rem] border border-amber-200 bg-amber-50 px-5 py-4">
+            <p className="text-sm leading-6 text-amber-900">
+              <span className="font-semibold">Heads up —</span> you haven&apos;t calibrated yet.
+              Open <strong>Settings → Calibration</strong> to set up your hand profile before starting a warmup.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowNewUserBanner(false)}
+              className="shrink-0 text-sm font-semibold text-amber-700 hover:text-amber-900"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <DailyStreakCard streak={streak} lastCompletedDate={lastCompletedDate} />
