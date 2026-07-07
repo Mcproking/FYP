@@ -15,8 +15,8 @@ export default function Page() {
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
         <PageHeader
           eyebrow="Warmup session"
-          title="Rep-count guided stretch flow"
-          description="Follow the on-screen cues while the camera stays active for each stretch. The warmup advances when the backend confirms correct repetitions, and you can stop at any time."
+          title="Full Flow Warmup"
+          description="Follow the demo video. Once you heard a sound cue, then you can release the stretch."
           actions={<UserEmailBadge />}
         />
 

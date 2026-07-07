@@ -81,6 +81,8 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   const stageAttemptsRef = useRef(0);
   const stageTargetsRef = useRef<Record<string, number>>({});
   const repCountBaselineRef = useRef<Record<HandSide, number | null>>({ left: null, right: null, single: null });
+  const repCueRef = useRef<HTMLAudioElement | null>(null);
+  const prevCorrectRef = useRef<Record<HandSide, boolean>>({ left: false, right: false, single: false });
   const [sessionStatus, setSessionStatus] = useState<SessionStatus>("initializing");
   const [pauseReason, setPauseReason] = useState<PauseReason>(null);
   const [activeStageIndex, setActiveStageIndex] = useState(0);
@@ -170,6 +172,14 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   }, []);
 
   useEffect(() => {
+    repCueRef.current = new Audio("/sounds/correctRep_cue.mp3");
+    repCueRef.current.preload = "auto";
+    return () => {
+      repCueRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     registerActiveCameraStop(stopCamera);
     return () => registerActiveCameraStop(null);
   }, [stopCamera]);
@@ -224,6 +234,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     stageAttemptsRef.current = 0;
     repCountBaselineRef.current = { left: null, right: null, single: null };
     stageRepCountRef.current = { left: 0, right: 0, single: 0 };
+    prevCorrectRef.current = { left: false, right: false, single: false };
     setSessionStatus("running");
     setPauseReason(null);
     setActiveStageIndex(0);
@@ -319,6 +330,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
 
     repCountBaselineRef.current = { left: null, right: null, single: null };
     stageRepCountRef.current = { left: 0, right: 0, single: 0 };
+    prevCorrectRef.current = { left: false, right: false, single: false };
     setActiveStageIndex((value) => value + 1);
     setStageRepCounts({ left: 0, right: 0, single: 0 });
     setFingerStatusByHand({ left: null, right: null, single: null });
@@ -386,6 +398,16 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
       const result = responseBody as BackendResponse;
       if (typeof result.feedback === "string") {
         setCurrentFeedback(result.feedback);
+      }
+
+      if (result.correct === true && prevCorrectRef.current[handSide] !== true) {
+        if (repCueRef.current) {
+          repCueRef.current.currentTime = 0;
+          void repCueRef.current.play().catch(() => {});
+        }
+      }
+      if (typeof result.correct === "boolean") {
+        prevCorrectRef.current[handSide] = result.correct;
       }
 
       if (Array.isArray(result.fingerStatus)) {
