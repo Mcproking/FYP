@@ -3,7 +3,7 @@ import { RequireAuth } from '@/lib/require-auth';
 import { RequireCalibration } from '@/lib/require-calibration';
 import { WARMUP_STAGES } from '@/lib/stages';
 import { PageHeader } from '@/app/components/PageHeader';
-import { BackToDashboardLink } from '@/app/components/BackToDashboardLink';
+import { UserEmailBadge } from '@/app/components/UserEmailBadge';
 
 const GUIDED_EXERCISES = WARMUP_STAGES.map((stage) => stage.exercise);
 
@@ -17,7 +17,7 @@ export default function Page() {
           eyebrow="Warmup session"
           title="Rep-count guided stretch flow"
           description="Follow the on-screen cues while the camera stays active for each stretch. The warmup advances when the backend confirms correct repetitions, and you can stop at any time."
-          actions={<BackToDashboardLink />}
+          actions={<UserEmailBadge />}
         />
 
         <HandTrackerClient />
