@@ -10,7 +10,7 @@ import { fetchDailyStreak, fetchPreventionTips } from "@/lib/api";
 import { EXPLICIT_LOGOUT_KEY, RequireAuth } from "@/lib/require-auth";
 import { DailyStreakCard } from "@/app/components/DailyStreakCard";
 import { PageHeader } from "@/app/components/PageHeader";
-import { SettingsDropdown } from "@/app/components/SettingsDropdown";
+import { MoreDropdown } from "@/app/components/MoreDropdown";
 import { StretchPicker } from "@/app/components/StretchPicker";
 
 export default function DashboardPage() {
@@ -92,7 +92,7 @@ export default function DashboardPage() {
               <span className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700">
                 {username}
               </span>
-              <SettingsDropdown />
+              <MoreDropdown />
               <button
                 type="button"
                 onClick={handleLogout}

@@ -348,7 +348,7 @@ function CalibrationContent() {
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Calibration takes about 30 seconds per exercise and helps the app measure your personal range of motion.
-              You can always come back to recalibrate from <strong>Settings → Calibration</strong>.
+              You can always come back to recalibrate from <strong>More → Calibration</strong>.
             </p>
             <button
               type="button"

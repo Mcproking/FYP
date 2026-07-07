@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 
-export function SettingsDropdown() {
+export function MoreDropdown() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -23,7 +23,7 @@ export function SettingsDropdown() {
         onClick={() => setOpen((v) => !v)}
         className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700"
       >
-        Settings
+        More
       </button>
       {open && (
         <div className="absolute right-0 top-full z-20 mt-2 w-48 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
@@ -33,6 +33,13 @@ export function SettingsDropdown() {
             className="block px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Calibration
+          </Link>
+          <Link
+            href="/analysis"
+            onClick={() => setOpen(false)}
+            className="block px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Analysis
           </Link>
           <Link
             href="/account"

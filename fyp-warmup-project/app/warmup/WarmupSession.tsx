@@ -61,9 +61,10 @@ async function readResponseBody(response: Response) {
 type WarmupSessionProps = {
   stages?: WarmupStage[];
   returnTo?: string;
+  sessionType?: "full" | "individual";
 };
 
-export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashboard" }: WarmupSessionProps) {
+export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashboard", sessionType = "full" }: WarmupSessionProps) {
   const { user, idToken } = useAuth();
   const userId = user?.uid ?? "anonymous";
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -79,6 +80,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   const activeStageIndexRef = useRef(0);
   const stageRepCountRef = useRef<Record<HandSide, number>>({ left: 0, right: 0, single: 0 });
   const stageAttemptsRef = useRef(0);
+  const stageStartTimeRef = useRef<number | null>(null);
   const stageTargetsRef = useRef<Record<string, number>>({});
   const repCountBaselineRef = useRef<Record<HandSide, number | null>>({ left: null, right: null, single: null });
   const repCueRef = useRef<HTMLAudioElement | null>(null);
@@ -215,6 +217,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
           await videoRef.current.play();
         }
 
+        stageStartTimeRef.current = performance.now();
         setSessionStatus("running");
       } catch (error) {
         setSessionStatus("error");
@@ -232,6 +235,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   const restartWarmup = () => {
     streakSubmittedRef.current = false;
     stageAttemptsRef.current = 0;
+    stageStartTimeRef.current = performance.now();
     repCountBaselineRef.current = { left: null, right: null, single: null };
     stageRepCountRef.current = { left: 0, right: 0, single: 0 };
     prevCorrectRef.current = { left: false, right: false, single: false };
@@ -305,6 +309,34 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     }
   }, [idToken]);
 
+  const reportStretchCompletion = useCallback(async (
+    stage: WarmupStage,
+    repsCompleted: number,
+    repsAttempted: number,
+    durationSeconds: number,
+  ) => {
+    try {
+      const target = stageTargetsRef.current[stage.exercise] ?? stage.targetReps;
+      const response = await authedFetch("/api/stretch-sessions", idToken, {
+        method: "POST",
+        body: JSON.stringify({
+          exercise: stage.exercise,
+          sessionType,
+          stageIndex: activeStageIndexRef.current,
+          stageCount: stages.length,
+          repsCompleted,
+          repsAttempted,
+          durationSeconds,
+          targetReps: target,
+        }),
+      });
+      const data = await response.json();
+      console.log("stretch session recorded", { stage: stage.title, status: response.status, data });
+    } catch (error) {
+      console.log("stretch session record error", error);
+    }
+  }, [idToken, sessionType, stages.length]);
+
   const finishStageIfNeeded = useCallback(() => {
     const currentStage = stages[activeStageIndexRef.current];
     const target = stageTargetsRef.current[currentStage.exercise] ?? currentStage.targetReps;
@@ -319,7 +351,11 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     }
 
     const repsCompleted = currentStage.bilateral ? counts.left + counts.right : counts.single;
+    const durationSeconds = stageStartTimeRef.current !== null
+      ? (performance.now() - stageStartTimeRef.current) / 1000
+      : 0;
     void reportStageProgression(currentStage, repsCompleted, stageAttemptsRef.current);
+    void reportStretchCompletion(currentStage, repsCompleted, stageAttemptsRef.current, durationSeconds);
     stageAttemptsRef.current = 0;
     setCompletedRepsByExercise((current) => ({ ...current, [currentStage.exercise]: { ...counts } }));
 
@@ -331,12 +367,13 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     repCountBaselineRef.current = { left: null, right: null, single: null };
     stageRepCountRef.current = { left: 0, right: 0, single: 0 };
     prevCorrectRef.current = { left: false, right: false, single: false };
+    stageStartTimeRef.current = performance.now();
     setActiveStageIndex((value) => value + 1);
     setStageRepCounts({ left: 0, right: 0, single: 0 });
     setFingerStatusByHand({ left: null, right: null, single: null });
     setBackendMessage(null);
     setCurrentFeedback(null);
-  }, [reportStageProgression, stages]);
+  }, [reportStageProgression, reportStretchCompletion, stages]);
 
   const sendLandmarksToBackend = useCallback(async (stage: WarmupStage, handSide: HandSide, handPoints: HandLandmarks) => {
     if (isSendingRef.current[handSide]) {

@@ -21,7 +21,7 @@ export default function Page() {
           actions={[<UserEmailBadge />, <BackToDashboardLink/>]}
         />
 
-        <HandTrackerClient />
+        <HandTrackerClient sessionType="full" />
       </div>
     </main>
     </RequireCalibration>

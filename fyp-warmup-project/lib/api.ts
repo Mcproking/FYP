@@ -34,6 +34,7 @@ export async function authedFetch(path: string, idToken: string | null, init: Re
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
     if (response.status === 404) throw new ApiNotFoundError(path);
+    if (!response.ok) throw new Error(`Server error ${response.status} on ${path}`);
     return response;
   } catch (err) {
     if (err instanceof ApiNotFoundError) throw err;
@@ -87,4 +88,19 @@ export async function fetchPreventionTips(idToken: string | null) {
 
 export async function fetchPreventionTipsDebug(idToken: string | null) {
   return authedFetch("/api/debug/prevention-tips", idToken);
+}
+
+export type StretchSessionFilters = {
+  exercise?: string;
+  sessionType?: "full" | "individual";
+  limit?: number;
+};
+
+export async function fetchStretchHistory(userId: string, idToken: string | null, filters: StretchSessionFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.exercise) params.set("exercise", filters.exercise);
+  if (filters.sessionType) params.set("sessionType", filters.sessionType);
+  if (filters.limit) params.set("limit", String(filters.limit));
+  const query = params.toString();
+  return authedFetch(`/api/stretch-sessions/${userId}${query ? `?${query}` : ""}`, idToken);
 }

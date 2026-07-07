@@ -9,6 +9,7 @@ from routes.daily_streak import router as daily_streak_router
 from routes.calibration import router as calibration_router
 from routes.progression import router as progression_router
 from routes.prevention_tips import router as prevention_tips_router
+from routes.stretch_analytics import router as stretch_analytics_router
 
 app = FastAPI()
 
@@ -46,4 +47,7 @@ app.include_router(daily_streak_router,
                    prefix="/api")
 
 app.include_router(prevention_tips_router,
+                   prefix="/api")
+
+app.include_router(stretch_analytics_router,
                    prefix="/api")
