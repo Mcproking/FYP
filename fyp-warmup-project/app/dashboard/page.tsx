@@ -9,6 +9,7 @@ import { fetchDailyStreak, fetchPreventionTips } from "@/lib/api";
 import { EXPLICIT_LOGOUT_KEY, RequireAuth } from "@/lib/require-auth";
 import { DailyStreakCard } from "@/app/components/DailyStreakCard";
 import { PageHeader } from "@/app/components/PageHeader";
+import { SettingsDropdown } from "@/app/components/SettingsDropdown";
 import { StretchPicker } from "@/app/components/StretchPicker";
 
 export default function DashboardPage() {
@@ -88,6 +89,7 @@ export default function DashboardPage() {
               <span className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700">
                 {username}
               </span>
+              <SettingsDropdown />
               <button
                 type="button"
                 onClick={handleLogout}
@@ -107,19 +109,12 @@ export default function DashboardPage() {
               Warmup session
             </p>
 
-            <div className="mt-6 grid gap-4">
+            <div className="mt-6">
               <Link
                 href="/warmup"
-                className="inline-flex w-full items-center justify-center rounded-[1.4rem] bg-emerald-500 px-5 py-4 text-base font-semibold text-white shadow-[0_18px_34px_rgba(16,185,129,0.25)] transition hover:-translate-y-0.5 hover:bg-emerald-600"
+                className="flex w-full flex-col items-center justify-center rounded-2xl bg-emerald-500 py-16 text-xl font-bold text-white shadow-[0_24px_48px_rgba(16,185,129,0.30)] transition hover:-translate-y-1 hover:bg-emerald-600 active:translate-y-0"
               >
                 Start Warmup
-              </Link>
-
-              <Link
-                href="/calibration"
-                className="inline-flex w-full items-center justify-center rounded-[1.4rem] border border-slate-200 bg-white px-5 py-4 text-base font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-slate-300"
-              >
-                Open Calibration
               </Link>
             </div>
           </article>
