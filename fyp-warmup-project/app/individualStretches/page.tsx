@@ -2,9 +2,11 @@ import Link from "next/link";
 import IndividualStretchClient from "./IndividualStretchClient";
 import { RequireAuth } from "@/lib/require-auth";
 import { findStageByExercise } from "@/lib/stages";
+import { EXERCISE_INFO } from "@/lib/exercise-info";
 import { PageHeader } from "@/app/components/PageHeader";
 import { BackToDashboardLink } from "@/app/components/BackToDashboardLink";
 import { UserEmailBadge } from "../components/UserEmailBadge";
+import { ExerciseInfoCard } from "@/app/components/ExerciseInfoCard";
 import DashboardPage from "../dashboard/page";
 
 type PoseGesturePageProps = {
@@ -29,6 +31,10 @@ export default async function PoseGesturePage({ searchParams }: PoseGesturePageP
             }
             actions={[<UserEmailBadge />, <BackToDashboardLink/>]}
           />
+
+          {stage && EXERCISE_INFO[stage.exercise] ? (
+            <ExerciseInfoCard info={EXERCISE_INFO[stage.exercise]} stage={stage} />
+          ) : null}
 
           {stage ? (
             <IndividualStretchClient stage={stage} />
