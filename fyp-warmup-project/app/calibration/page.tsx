@@ -390,36 +390,35 @@ function CalibrationContent() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-6 md:flex-row">
-          <div
-            className={`overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.08)] transition-all duration-700 ease-out ${
-              phase === "capturing" ? "w-full opacity-100 md:w-1/2" : "w-0 opacity-0"
-            }`}
-          >
-            <div className="relative aspect-video">
-              <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover opacity-95" />
-              <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,6,23,0.08),rgba(2,6,23,0.42))]" />
-              <div className="absolute inset-0 flex items-end p-5 sm:p-6">
-                <div className="w-full rounded-[1.5rem] border border-white/15 bg-slate-950/55 p-4 text-white backdrop-blur-md">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-300">
-                    {cameraReady ? "Camera ready" : "Preparing camera"}
-                  </p>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{statusHeading}</h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">
-                    {message ?? activeStage.calibration}
-                  </p>
-                </div>
-              </div>
+        <div className="relative aspect-video w-full overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
+          {/* Camera feed */}
+          <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover opacity-95" />
+          <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+
+          {/* Gradient + status card — fade in when capturing */}
+          <div className={`absolute inset-0 bg-[linear-gradient(180deg,rgba(2,6,23,0.08),rgba(2,6,23,0.42))] transition-opacity duration-700 ${phase === "capturing" ? "opacity-100" : "opacity-0"}`} />
+          <div className={`absolute inset-0 flex items-end p-5 transition-opacity duration-700 sm:p-6 ${phase === "capturing" ? "opacity-100" : "opacity-0"}`}>
+            <div className="w-full rounded-[1.5rem] border border-white/15 bg-slate-950/55 p-4 text-white backdrop-blur-md">
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                {cameraReady ? "Camera ready" : "Preparing camera"}
+              </p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{statusHeading}</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">
+                {message ?? activeStage.calibration}
+              </p>
             </div>
           </div>
 
-          <div
-            className={`overflow-hidden rounded-[2rem] transition-all duration-700 ease-out border border-slate-200 bg-slate-900 ${
-              phase === "capturing" ? "w-full md:w-1/2" : "w-full"
-            }`}
-          >
-            <StretchVideo stage={activeStage} className="aspect-video w-full rounded-[2rem] bg-black object-cover" />
+          {/* Demo video overlay — full size during intro, PiP corner during capturing */}
+          <div className={`absolute overflow-hidden transition-all duration-700 ease-in-out ${
+            phase === "intro"
+              ? "inset-0 rounded-[2rem]"
+              : "top-4 right-4 w-40 rounded-[1rem] shadow-[0_8px_32px_rgba(0,0,0,0.4)] ring-1 ring-white/20"
+          }`}>
+            <StretchVideo stage={activeStage} className="h-full w-full object-cover" />
+            <div className={`absolute inset-0 flex items-end p-3 transition-opacity duration-500 ${phase === "intro" ? "opacity-100" : "opacity-0"}`}>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Watch the demo</p>
+            </div>
           </div>
         </div>
 
