@@ -23,6 +23,10 @@ class ProgressionManager:
             for exercise, base_reps in base_reps_by_exercise.items()
         }
 
+    def set_target_reps(self, user_id, exercise, target_reps):
+        self._exercise_doc(user_id, exercise).set({"targetReps": target_reps, "lastUpdated": time.time()}, merge=True)
+        return target_reps
+
     def complete_stage(self, user_id, exercise, base_reps, reps_completed, reps_attempted):
         doc_ref = self._exercise_doc(user_id, exercise)
         snapshot = doc_ref.get()

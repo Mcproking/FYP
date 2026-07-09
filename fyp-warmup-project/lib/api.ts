@@ -101,6 +101,21 @@ export async function resetDailyStreak(idToken: string | null) {
   return authedFetch("/api/daily-streak/reset", idToken, { method: "POST" });
 }
 
+export async function fetchFirestoreSchema(idToken: string | null) {
+  return authedFetch("/api/debug/firestore-schema", idToken);
+}
+
+export async function fetchProgression(userId: string, idToken: string | null) {
+  return authedFetch(`/api/progression/${userId}`, idToken);
+}
+
+export async function updateProgressionTargets(targets: Record<string, number>, idToken: string | null) {
+  return authedFetch("/api/progression/set", idToken, {
+    method: "POST",
+    body: JSON.stringify({ targets }),
+  });
+}
+
 export type StretchSessionFilters = {
   exercise?: string;
   sessionType?: "full" | "individual";
