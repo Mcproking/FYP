@@ -101,14 +101,6 @@ export async function resetDailyStreak(idToken: string | null) {
   return authedFetch("/api/daily-streak/reset", idToken, { method: "POST" });
 }
 
-export async function fetchPreventionTips(idToken: string | null) {
-  return authedFetch("/api/prevention-tips", idToken);
-}
-
-export async function fetchPreventionTipsDebug(idToken: string | null) {
-  return authedFetch("/api/debug/prevention-tips", idToken);
-}
-
 export type StretchSessionFilters = {
   exercise?: string;
   sessionType?: "full" | "individual";

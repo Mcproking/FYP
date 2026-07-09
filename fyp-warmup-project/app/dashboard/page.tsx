@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { useAuth } from "@/lib/auth-context";
 import { auth } from "@/lib/firebase";
-import { fetchDailyStreak, fetchPreventionTips } from "@/lib/api";
+import { fetchDailyStreak } from "@/lib/api";
+import { wristPreventionTips } from "@/lib/prevention-tips";
 import { EXPLICIT_LOGOUT_KEY, RequireAuth } from "@/lib/require-auth";
 import { DailyStreakCard } from "@/app/components/DailyStreakCard";
 import { PageHeader } from "@/app/components/PageHeader";
@@ -20,8 +21,11 @@ export default function DashboardPage() {
   const [showNewUserBanner, setShowNewUserBanner] = useState(() => searchParams.get("newUser") === "true");
   const [streak, setStreak] = useState<number | null>(null);
   const [lastCompletedDate, setLastCompletedDate] = useState<string | null>(null);
-  const [tip, setTip] = useState<{ title: string; description: string; quickCheck: string } | null>(null);
-  const [tipLoading, setTipLoading] = useState(true);
+  const [tip] = useState(() => {
+    const tips = wristPreventionTips.tips;
+    const picked = tips[Math.floor(Math.random() * tips.length)];
+    return { title: picked.tip, description: picked.desc, quickCheck: picked.quick };
+  });
 
   useEffect(() => {
     if (!user || !idToken) {
@@ -41,33 +45,6 @@ export default function DashboardPage() {
         }
       })
       .catch((error) => console.log("daily streak fetch error", error));
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user, idToken]);
-
-  useEffect(() => {
-    if (!user || !idToken) {
-      return;
-    }
-
-    let cancelled = false;
-
-    fetchPreventionTips(idToken)
-      .then((response) => response.json())
-      .then((data: { tips?: { title: string; description: string; quickCheck: string }[] }) => {
-        const tips = data.tips ?? [];
-        if (!cancelled && tips.length > 0) {
-          setTip(tips[Math.floor(Math.random() * tips.length)]);
-        }
-      })
-      .catch((error) => console.log("prevention tip fetch error", error))
-      .finally(() => {
-        if (!cancelled) {
-          setTipLoading(false);
-        }
-      });
 
     return () => {
       cancelled = true;
@@ -149,43 +126,25 @@ export default function DashboardPage() {
             <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">
               Prevention tip
             </p>
-            {tipLoading ? (
-              <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] sm:items-end">
-                <div className="animate-pulse space-y-3">
-                  <div className="h-7 w-3/4 rounded-full bg-slate-200 sm:h-8" />
-                  <div className="space-y-2">
-                    <div className="h-3.5 w-full rounded-full bg-slate-200" />
-                    <div className="h-3.5 w-5/6 rounded-full bg-slate-200" />
-                  </div>
-                </div>
-
-                <div className="animate-pulse rounded-[1.5rem] border border-emerald-200 bg-emerald-50 px-4 py-4">
-                  <div className="h-3 w-2/3 rounded-full bg-emerald-200" />
-                  <div className="mt-3 h-3.5 w-full rounded-full bg-emerald-200" />
-                </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] sm:items-end">
+              <div>
+                <h2 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
+                  {tip.title}
+                </h2>
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+                  {tip.description}
+                </p>
               </div>
-            ) : (
-              <div className="mt-5 grid gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] sm:items-end">
-                <div>
-                  <h2 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
-                    {tip?.title ?? "Keep wrists neutral during long sessions."}
-                  </h2>
-                  <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-                    {tip?.description ??
-                      "Take a short break every 30 to 45 minutes, shake out your hands, and avoid holding a strong grip for too long."}
-                  </p>
-                </div>
 
-                <div className="rounded-[1.5rem] border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-950 shadow-[0_14px_30px_rgba(16,185,129,0.08)]">
-                  <p className="font-semibold uppercase tracking-[0.2em] text-emerald-700">
-                    Quick check
-                  </p>
-                  <p className="mt-2 leading-6">
-                    {tip?.quickCheck ?? "If your fingers feel stiff, stop and reset before starting the next rep."}
-                  </p>
-                </div>
+              <div className="rounded-[1.5rem] border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm text-emerald-950 shadow-[0_14px_30px_rgba(16,185,129,0.08)]">
+                <p className="font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                  Quick check
+                </p>
+                <p className="mt-2 leading-6">
+                  {tip.quickCheck}
+                </p>
               </div>
-            )}
+            </div>
           </article>
         </section>
       </div>
