@@ -67,6 +67,25 @@ export async function registerUser(email: string, password: string) {
   return res.json() as Promise<{ custom_token: string }>;
 }
 
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+  idToken: string | null,
+): Promise<{ message: string }> {
+  const headers: Record<string, string> = {};
+  if (idToken) headers["Authorization"] = `Bearer ${idToken}`;
+  const res = await apiFetch("/api/auth/change-password", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error((data as { detail?: string }).detail ?? "Failed to update password.");
+  }
+  return res.json() as Promise<{ message: string }>;
+}
+
 export async function fetchDailyStreak(userId: string, idToken: string | null) {
   return authedFetch(`/api/daily-streak/${userId}`, idToken);
 }

@@ -1,8 +1,9 @@
 import os
 import requests
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from firebase_admin import auth as firebase_auth
+from services.auth import get_current_uid
 
 router = APIRouter()
 
@@ -43,3 +44,22 @@ def register(body: AuthRequest):
         raise HTTPException(status_code=400, detail=str(e))
     custom_token = firebase_auth.create_custom_token(user.uid)
     return {"custom_token": custom_token.decode("utf-8")}
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.post("/auth/change-password")
+def change_password(body: ChangePasswordRequest, uid: str = Depends(get_current_uid)):
+    user_record = firebase_auth.get_user(uid)
+    resp = requests.post(SIGN_IN_URL, json={
+        "email": user_record.email,
+        "password": body.current_password,
+        "returnSecureToken": False,
+    })
+    if not resp.ok:
+        raise HTTPException(status_code=401, detail="Current password is incorrect.")
+    firebase_auth.update_user(uid, password=body.new_password)
+    return {"message": "Password updated successfully."}
