@@ -35,7 +35,7 @@ export default function PreventionTipsDebugPage() {
           <PageHeader
             eyebrow="Debug"
             title="Prevention tips"
-            actions={
+            actions={[
               <>
                 <button
                   type="button"
@@ -47,7 +47,7 @@ export default function PreventionTipsDebugPage() {
                 <Link href="/dashboard" className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700">
                   Back to dashboard
                 </Link>
-              </>
+              </>]
             }
           />
 
