@@ -14,10 +14,19 @@ export default function PreventionTipsDebugPage() {
             eyebrow="Debug"
             title="Prevention tips"
             actions={[
-              <Link href="/dashboard" className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700">
-                Back to dashboard
-              </Link>,
-            ]}
+              <>
+                <button
+                  type="button"
+                  onClick={() => void refresh()}
+                  className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700"
+                >
+                  Refresh
+                </button>
+                <Link href="/dashboard" className="bento-pill px-4 py-2 text-sm font-semibold text-slate-700">
+                  Back to dashboard
+                </Link>
+              </>]
+            }
           />
 
           <article className="bento-card bento-grid rounded-[2rem] p-6 sm:p-8">

@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ApiNotFoundError, authedFetch } from "@/lib/api";
 import { registerActiveCameraStop } from "@/lib/camera-control";
 import { RequireAuth } from "@/lib/require-auth";
-import { WARMUP_STAGES, findStageByExercise } from "@/lib/stages";
+import { WARMUP_STAGES } from "@/lib/stages";
 import StretchVideo from "@/app/components/StretchVideo";
 import { PageHeader } from "@/app/components/PageHeader";
 import { BackToDashboardLink } from "../components/BackToDashboardLink";
@@ -16,7 +16,8 @@ import { UserEmailBadge } from "../components/UserEmailBadge";
 
 const CAPTURE_SECONDS = 5;
 const SAMPLE_INTERVAL_MS = 150;
-const CALIBRATABLE_STAGES = WARMUP_STAGES; 
+const INTRO_DURATION_MS = 3000;
+const CALIBRATABLE_STAGES = WARMUP_STAGES;
 
 type CalibrationRecord = {
   measurement: number;
@@ -36,6 +37,7 @@ type CalibrationPayload = {
 };
 
 type CaptureStatus = "idle" | "counting" | "saving" | "saved";
+type CalibrationPhase = "intro" | "capturing";
 
 function CalibrationContent() {
   const { user, idToken } = useAuth();
@@ -48,10 +50,13 @@ function CalibrationContent() {
   const [backendUnavailable, setBackendUnavailable] = useState(false);
   const [calibrations, setCalibrations] = useState<CalibrationMap>({});
   const [message, setMessage] = useState<string | null>(null);
-  const [selectedExercise, setSelectedExercise] = useState<string>(CALIBRATABLE_STAGES[0].exercise);
+  const [activeStageIndex, setActiveStageIndex] = useState(0);
   const [captureStatus, setCaptureStatus] = useState<CaptureStatus>("idle");
   const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
+  const [phase, setPhase] = useState<CalibrationPhase>("intro");
 
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const currentLandmarksRef = useRef<LandmarkPoint[] | null>(null);
   const capturedFramesRef = useRef<LandmarkPoint[][]>([]);
   const countdownStartRef = useRef<number | null>(null);
@@ -60,7 +65,8 @@ function CalibrationContent() {
   const animationFrameRef = useRef<number | null>(null);
 
   const existingCalibrations = useMemo(() => Object.entries(calibrations), [calibrations]);
-  const activeStage = findStageByExercise(selectedExercise) ?? CALIBRATABLE_STAGES[0];
+  const activeStage = CALIBRATABLE_STAGES[activeStageIndex];
+  const selectedExercise = activeStage.exercise;
   const selectedExerciseRef = useRef(selectedExercise);
   useEffect(() => {
     selectedExerciseRef.current = selectedExercise;
@@ -74,10 +80,20 @@ function CalibrationContent() {
     countdownStartRef.current = null;
   };
 
-  const handleExerciseChange = (exercise: string) => {
-    setSelectedExercise(exercise);
-    armExercise(exercise, calibrations);
+  const goToStage = (index: number) => {
+    const clamped = Math.max(0, Math.min(CALIBRATABLE_STAGES.length - 1, index));
+    setActiveStageIndex(clamped);
+    armExercise(CALIBRATABLE_STAGES[clamped].exercise, calibrations);
   };
+
+  const goToPrevStage = () => goToStage(activeStageIndex - 1);
+  const goToNextStage = () => goToStage(activeStageIndex + 1);
+
+  useEffect(() => {
+    setPhase("intro");
+    const timeout = setTimeout(() => setPhase("capturing"), INTRO_DURATION_MS);
+    return () => clearTimeout(timeout);
+  }, [activeStageIndex]);
 
   const loadCalibrations = useCallback(async () => {
     if (!userId) {
@@ -121,9 +137,8 @@ function CalibrationContent() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
 
-    const video = document.getElementById("calibration-video") as HTMLVideoElement | null;
-    if (video) {
-      video.srcObject = null;
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
 
     try {
@@ -159,12 +174,12 @@ function CalibrationContent() {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
         streamRef.current = stream;
 
-        const video = document.getElementById("calibration-video") as HTMLVideoElement | null;
+        const video = videoRef.current;
         if (video) {
           video.srcObject = stream;
           await video.play();
         }
-        const canvas = document.getElementById("calibration-canvas") as HTMLCanvasElement | null;
+        const canvas = canvasRef.current;
         if (canvas && video) {
           const ctx = canvas.getContext("2d");
           if (ctx) {
@@ -240,7 +255,7 @@ function CalibrationContent() {
   };
 
   useEffect(() => {
-    if (loading || !cameraReady || backendUnavailable) {
+    if (loading || !cameraReady || backendUnavailable || phase !== "capturing") {
       return;
     }
 
@@ -284,7 +299,7 @@ function CalibrationContent() {
 
     return () => clearInterval(intervalId);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- saveCalibration intentionally not in deps to avoid re-arming the interval every render
-  }, [loading, cameraReady, backendUnavailable, captureStatus]);
+  }, [loading, cameraReady, backendUnavailable, captureStatus, phase]);
 
   const recalibrate = () => {
     setCaptureStatus("idle");
@@ -301,6 +316,8 @@ function CalibrationContent() {
         : captureStatus === "saved"
           ? "Calibration saved."
           : "Show your hand to begin calibration.";
+
+  const topBarStatus = phase === "intro" ? "Watch the demo" : statusHeading;
 
   if (!loading && backendUnavailable) {
     return (
@@ -360,15 +377,28 @@ function CalibrationContent() {
           </div>
         )}
 
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)]">
-          <article className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
-            <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">Camera view</p>
-              <p className="mt-1 text-sm text-slate-500">Move the selected stretch into frame and hold it steady.</p>
+        <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-[2rem] px-5 py-4 sm:px-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">Calibration</p>
+            <p className="mt-1 text-sm text-slate-500">{activeStage.title}</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{topBarStatus}</div>
+            <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              {activeStageIndex + 1}/{CALIBRATABLE_STAGES.length}
             </div>
-            <div className="relative aspect-[4/3] bg-slate-950">
-              <video id="calibration-video" autoPlay playsInline muted className="h-full w-full object-cover opacity-95" />
-              <canvas id="calibration-canvas" className="absolute inset-0 h-full w-full" />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-6 md:flex-row">
+          <div
+            className={`overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.08)] transition-all duration-700 ease-out ${
+              phase === "capturing" ? "w-full opacity-100 md:w-1/2" : "w-0 opacity-0"
+            }`}
+          >
+            <div className="relative aspect-video">
+              <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover opacity-95" />
+              <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,6,23,0.08),rgba(2,6,23,0.42))]" />
               <div className="absolute inset-0 flex items-end p-5 sm:p-6">
                 <div className="w-full rounded-[1.5rem] border border-white/15 bg-slate-950/55 p-4 text-white backdrop-blur-md">
@@ -382,65 +412,74 @@ function CalibrationContent() {
                 </div>
               </div>
             </div>
-          </article>
+          </div>
 
-          <aside className="grid gap-4 rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_24px_70px_rgba(15,23,42,0.08)] sm:p-6">
+          <div
+            className={`overflow-hidden rounded-[2rem] transition-all duration-700 ease-out border border-slate-200 bg-slate-900 ${
+              phase === "capturing" ? "w-full md:w-1/2" : "w-full"
+            }`}
+          >
+            <StretchVideo stage={activeStage} className="aspect-video w-full rounded-[2rem] bg-black object-cover" />
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="bento-card rounded-[1.5rem] p-4">
             {loading ? <p className="text-sm text-slate-500">Loading calibration data...</p> : null}
 
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Your calibration data</p>
+
             {existingCalibrations.length > 0 ? (
-              <div className="rounded-[1.5rem] border border-emerald-200 bg-emerald-50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-700">Existing calibration</p>
-                <div className="mt-3 grid gap-2 text-sm text-emerald-950">
-                  {existingCalibrations.map(([exercise, record]) => (
-                    <div key={exercise} className="flex items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2">
-                      <span className="font-medium capitalize">{exercise.replace(/_/g, " ")}</span>
-                      <span>{Number(record.measurement).toFixed(2)}</span>
-                    </div>
-                  ))}
-                </div>
+              <div className="mt-3 grid gap-2 text-sm text-slate-950">
+                {existingCalibrations.map(([exercise, record]) => (
+                  <div key={exercise} className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 px-3 py-2">
+                    <span className="font-medium capitalize">{exercise.replace(/_/g, " ")}</span>
+                    <span>{Number(record.measurement).toFixed(2)}</span>
+                  </div>
+                ))}
               </div>
             ) : (
-              <div className="rounded-[1.5rem] border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+              <div className="mt-3 rounded-[1.1rem] border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
                 No calibration data found for this user.
               </div>
             )}
+          </div>
 
-            <div className="grid gap-3">
-              <label className="text-sm font-medium text-slate-700">
-                Stretch to calibrate
-                <select
-                  value={selectedExercise}
-                  onChange={(event) => handleExerciseChange(event.target.value)}
-                  className="mt-2 w-full rounded-[1.1rem] border border-slate-300 bg-white px-4 py-3 text-sm"
-                >
-                  {CALIBRATABLE_STAGES.map((stage) => (
-                    <option key={stage.exercise} value={stage.exercise}>
-                      {stage.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+          <div className="bento-card rounded-[1.5rem] p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Stretch</p>
+            <p className="mt-1 text-lg font-semibold text-slate-950">{activeStage.title}</p>
 
-              {hasExistingCalibration && captureStatus !== "counting" && captureStatus !== "saving" ? (
-                <button
-                  type="button"
-                  onClick={recalibrate}
-                  disabled={captureStatus === "idle"}
-                  className="inline-flex items-center justify-center rounded-[1.25rem] bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Recalibrate selected stretch
-                </button>
-              ) : null}
+            <div className="mt-3 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={goToPrevStage}
+                disabled={activeStageIndex === 0}
+                className="inline-flex items-center justify-center rounded-[1.1rem] border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-slate-300 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={goToNextStage}
+                disabled={activeStageIndex === CALIBRATABLE_STAGES.length - 1}
+                className="inline-flex items-center justify-center rounded-[1.1rem] bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+              </button>
             </div>
 
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Stretch demo</p>
-              <div className="mt-2 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-slate-900 p-4 text-white">
-                <StretchVideo stage={activeStage} />
-              </div>
-            </div>
-          </aside>
-        </section>
+            {hasExistingCalibration && captureStatus !== "counting" && captureStatus !== "saving" ? (
+              <button
+                type="button"
+                onClick={recalibrate}
+                disabled={captureStatus === "idle"}
+                className="mt-3 inline-flex items-center justify-center rounded-[1.25rem] bg-amber-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Recalibrate selected stretch
+              </button>
+            ) : null}
+          </div>
+        </div>
       </div>
     </main>
   );

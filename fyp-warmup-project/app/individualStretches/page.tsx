@@ -32,12 +32,15 @@ export default async function PoseGesturePage({ searchParams }: PoseGesturePageP
             actions={[<UserEmailBadge />, <BackToDashboardLink/>]}
           />
 
-          {stage && EXERCISE_INFO[stage.exercise] ? (
-            <ExerciseInfoCard info={EXERCISE_INFO[stage.exercise]} stage={stage} />
-          ) : null}
-
           {stage ? (
-            <IndividualStretchClient stage={stage} />
+            <IndividualStretchClient
+              stage={stage}
+              preSessionContent={
+                EXERCISE_INFO[stage.exercise] ? (
+                  <ExerciseInfoCard info={EXERCISE_INFO[stage.exercise]} stage={stage} />
+                ) : null
+              }
+            />
           ) : (
             <div className="rounded-[2rem] border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
               <Link href="/dashboard" className="font-semibold text-slate-950 underline decoration-sky-400 decoration-2 underline-offset-4">

@@ -114,6 +114,9 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   const stageProgress = activeStage.bilateral
     ? Math.min(stageRepCounts.left, stageRepCounts.right) / activeTargetReps
     : stageRepCounts.single / activeTargetReps;
+  const stretchesRemaining = sessionStatus === "complete" ? 0 : Math.max(stages.length - activeStageIndex, 0);
+  const stretchesCompleted = stages.length - stretchesRemaining;
+  const stretchCompletionPercent = Math.round((stretchesCompleted / stages.length) * 100);
 
   useEffect(() => {
     sessionStatusRef.current = sessionStatus;
@@ -672,20 +675,20 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-      <section className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">Camera warmup</p>
-            <p className="mt-1 text-sm text-slate-500">Keep the hand in frame and follow the current stretch cue.</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{statusLabel}</div>
-            <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{sessionStatus === "stopped" ? "Done" : `${activeStageIndex + 1}/${stages.length}`}</div>
-          </div>
+    <div className="grid gap-6">
+      {/* <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-[2rem] px-5 py-4 sm:px-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">Camera warmup</p>
+          <p className="mt-1 text-sm text-slate-500">Keep the hand in frame and follow the current stretch cue.</p>
         </div>
+        <div className="flex items-center gap-3">
+          <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{statusLabel}</div>
+          <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{sessionStatus === "stopped" ? "Done" : `${activeStageIndex + 1}/${stages.length}`}</div>
+        </div>
+      </div> */}
 
-        <div className="relative aspect-[4/3] bg-slate-950">
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
           <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover opacity-95" />
           <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.08),transparent_55%),linear-gradient(180deg,rgba(2,6,23,0.1),rgba(2,6,23,0.45))]" />
@@ -732,100 +735,103 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
               )}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <aside className="grid gap-4 self-start rounded-[2rem] border border-slate-200 bg-white p-5 shadow-[0_24px_70px_rgba(15,23,42,0.08)] sm:p-6">
-        <div className="grid gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Session progress</p>
-            <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 transition-all duration-500" style={{ width: `${Math.min(totalProgress * 100, 100)}%` }} />
-            </div>
-            <div className="mt-2 flex items-center justify-between text-sm text-slate-500">
-              <span>{totalCorrectReps}/{totalTargetReps} correct reps</span>
-              <span>{Math.round(totalProgress * 100)}% complete</span>
-            </div>
-            <p className="mt-3 text-sm font-semibold text-slate-950">Stretches performed: <span className="tabular-nums">{totalCorrectReps}</span></p>
+        <section className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-900 shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
+          <div className="absolute left-5 top-5 z-10 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-white backdrop-blur-md sm:left-6 sm:top-6">
+            Video demo
           </div>
+          <StretchVideo stage={activeStage} className="h-full w-full object-cover" />
+        </section>
+      </div>
 
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="bento-card rounded-[1.5rem] p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Session progress</p>
+          <div className="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 transition-all duration-500" style={{ width: `${Math.min(totalProgress * 100, 100)}%` }} />
+          </div>
+          <div className="mt-2 flex items-center justify-between text-sm text-slate-500">
+            <span>{totalCorrectReps}/{totalTargetReps} correct reps</span>
+            <span>{Math.round(totalProgress * 100)}% complete</span>
+          </div>
+          <div className="mt-6 h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-slate-950 transition-all duration-500" style={{ width: `${Math.min(stretchCompletionPercent, 100)}%` }} />
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>{stretchesRemaining} stretch{stretchesRemaining === 1 ? "" : "es"} remaining</span>
+            <span>{stretchCompletionPercent}% complete</span>
+          </div>
+        </div>
+
+        <div className="bento-card rounded-[1.5rem] p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Current stretch</p>
+          <p className="mt-2 text-lg font-semibold text-slate-950">{activeStage.title}</p>
+          <p className="mt-1 text-sm leading-6 text-slate-600">{activeStage.instruction}</p>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
+            <div className="h-full rounded-full bg-slate-950 transition-all duration-500" style={{ width: `${Math.min(stageProgress * 100, 100)}%` }} />
+          </div>
+          <p className="mt-2 text-xs font-medium text-slate-500">
+            {activeStage.bilateral
+              ? `Left ${stageRepCounts.left}/${activeTargetReps} · Right ${stageRepCounts.right}/${activeTargetReps}`
+              : `${stageRepCounts.single}/${activeTargetReps} reps completed`}
+          </p>
+        </div>
+
+        <div className="bento-card grid gap-3 rounded-[1.5rem] p-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Current stretch</p>
-            <div className="mt-2 rounded-[1.5rem] bg-slate-50 p-4">
-              <p className="text-lg font-semibold text-slate-950">{activeStage.title}</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{activeStage.instruction}</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
-                <div className="h-full rounded-full bg-slate-950 transition-all duration-500" style={{ width: `${Math.min(stageProgress * 100, 100)}%` }} />
-              </div>
-              <p className="mt-2 text-xs font-medium text-slate-500">
-                {activeStage.bilateral
-                  ? `Left ${stageRepCounts.left}/${activeTargetReps} · Right ${stageRepCounts.right}/${activeTargetReps}`
-                  : `${stageRepCounts.single}/${activeTargetReps} reps completed`}
-              </p>
-
-              {fingerStatusByHand.left || fingerStatusByHand.right || fingerStatusByHand.single ? (
-                <div className="mt-3 grid gap-2">
-                  {HAND_SIDES.filter((side) => fingerStatusByHand[side]).map((side) => (
-                    <div key={side}>
-                      {side !== "single" ? (
-                        <p className="text-xs font-medium capitalize text-slate-500">{side} hand</p>
-                      ) : null}
-                      <div className="mt-1 flex gap-2">
-                        {FINGER_LABELS.map((label, i) => (
-                          <span
-                            key={label}
-                            className={`rounded-full px-2 py-1 text-xs font-semibold ${
-                              fingerStatusByHand[side]?.[i] ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500"
-                            }`}
-                          >
-                            {label}
-                          </span>
-                        ))}
-                      </div>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Hand tracking</p>
+            {fingerStatusByHand.left || fingerStatusByHand.right || fingerStatusByHand.single ? (
+              <div className="mt-2 grid gap-2">
+                {HAND_SIDES.filter((side) => fingerStatusByHand[side]).map((side) => (
+                  <div key={side}>
+                    {side !== "single" ? (
+                      <p className="text-xs font-medium capitalize text-slate-500">{side} hand</p>
+                    ) : null}
+                    <div className="mt-1 flex gap-2">
+                      {FINGER_LABELS.map((label, i) => (
+                        <span
+                          key={label}
+                          className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                            fingerStatusByHand[side]?.[i] ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500"
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-2 text-sm text-slate-500">Waiting for hand detection…</p>
+            )}
           </div>
 
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Next stretch</p>
-            <div className="mt-2 rounded-[1.5rem] border border-dashed border-slate-200 p-4">
-              <p className="text-sm font-semibold text-slate-950">{nextStage ? nextStage.title : "Session complete"}</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600">{nextStage ? nextStage.instruction : "You have reached the end of the guided routine."}</p>
-            </div>
-          </div>
+          {backendMessage ? <div className="rounded-[1.1rem] border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">{backendMessage}</div> : null}
+          {streakMessage ? <div className="rounded-[1.1rem] border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">{streakMessage}</div> : null}
 
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">Video demo</p>
-            <div className="mt-2 overflow-hidden rounded-[1.5rem] border border-slate-200 bg-slate-900 p-4 text-white">
-              <StretchVideo stage={activeStage} />
-            </div>
-          </div>
-
-          {backendMessage ? <div className="rounded-[1.25rem] border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800">{backendMessage}</div> : null}
-          {streakMessage ? <div className="rounded-[1.25rem] border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-800">{streakMessage}</div> : null}
-
-          <div className="grid gap-3">
-            {process.env.NODE_ENV !== "production" && sessionStatus !== "stopped" ? (
-              <button type="button" onClick={skipToEnd} className="inline-flex items-center justify-center rounded-[1.25rem] border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800 transition hover:bg-amber-100">
-                [Debug] Skip to end
-              </button>
-            ) : null}
-
-            {sessionStatus !== "stopped" ? (
-              <button type="button" onClick={stopWarmup} className="inline-flex items-center justify-center rounded-[1.25rem] bg-rose-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-rose-700">
-                Stop warmup
-              </button>
-            ) : null}
-
-            <Link href={returnTo} onClick={stopCamera} className="inline-flex items-center justify-center rounded-[1.25rem] border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-slate-300">
-              Return to dashboard
-            </Link>
-          </div>
+          {process.env.NODE_ENV !== "production" && sessionStatus !== "stopped" ? (
+            <button type="button" onClick={skipToEnd} className="inline-flex items-center justify-center rounded-[1rem] border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+              [Debug] Skip to end
+            </button>
+          ) : null}
         </div>
-      </aside>
+      </div>
+
+      <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-[2rem] px-5 py-4 sm:px-6">
+        {sessionStatus !== "stopped" ? (
+          <button type="button" onClick={stopWarmup} className="inline-flex items-center justify-center rounded-[1.25rem] bg-rose-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-rose-700">
+            Stop warmup
+          </button>
+        ) : (
+          <span />
+        )}
+
+        <Link href={returnTo} onClick={stopCamera} className="inline-flex items-center justify-center rounded-[1.25rem] border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:-translate-y-0.5 hover:border-slate-300">
+          Return to dashboard
+        </Link>
+      </div>
     </div>
   );
 }
