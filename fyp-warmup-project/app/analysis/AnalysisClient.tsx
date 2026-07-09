@@ -23,7 +23,6 @@ type StretchSessionRecord = {
   repsCompleted: number;
   repsAttempted: number;
   durationSeconds: number;
-  targetReps: number;
   completedAt: number;
 };
 

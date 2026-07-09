@@ -319,7 +319,6 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     durationSeconds: number,
   ) => {
     try {
-      const target = stageTargetsRef.current[stage.exercise] ?? stage.targetReps;
       const response = await authedFetch("/api/stretch-sessions", idToken, {
         method: "POST",
         body: JSON.stringify({
@@ -330,7 +329,6 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
           repsCompleted,
           repsAttempted,
           durationSeconds,
-          targetReps: target,
         }),
       });
       const data = await response.json();

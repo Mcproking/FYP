@@ -13,7 +13,6 @@ class StretchAnalyticsManager:
     def record_completion(self, user_id, payload: dict):
         doc_ref = self._sessions_collection(user_id).document()
         record = {
-            "uid": user_id,
             "completedAt": time.time(),
             **payload,
         }

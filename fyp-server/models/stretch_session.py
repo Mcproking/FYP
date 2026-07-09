@@ -9,4 +9,3 @@ class StretchSessionCreate(BaseModel):
     repsCompleted: int
     repsAttempted: int
     durationSeconds: float
-    targetReps: int
