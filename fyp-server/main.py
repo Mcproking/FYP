@@ -16,7 +16,7 @@ app = FastAPI()
 
 @app.get('/')
 def read_root():
-    return {"Hell":"we"}
+    return {"Hello":"world"}
 
 # Enable CORS for frontend requests
 app.add_middleware(
