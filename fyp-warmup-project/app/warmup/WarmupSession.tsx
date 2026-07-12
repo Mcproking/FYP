@@ -622,12 +622,15 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
         <div className="mt-8">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-500">Launch a game to celebrate</p>
           <div className="mt-3 flex flex-wrap gap-3">
-            <a href="steam://run/730" className="inline-flex items-center gap-2 rounded-[1.25rem] bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
-              Play CS2
-            </a>
-            <a href="osu://" className="inline-flex items-center gap-2 rounded-[1.25rem] bg-pink-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-600">
-              Play Osu!
-            </a>
+            <div className="inline-flex items-center gap-2 rounded-[1.25rem] bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+              <a href="steam://run/730">Play CS2</a>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-[1.25rem] bg-pink-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-pink-600">
+              <a href="osu://">
+                Play Osu!
+              </a>
+            </div>
+            
           </div>
         </div>
 
