@@ -17,7 +17,7 @@ export const EXERCISE_INFO: Record<string, ExerciseInfo> = {
     ],
     steps: [
       "Squeeze as hard as comfortable.",
-      "Hold for 5 seconds.",
+      "Wait for the ding.",
       "Slowly release.",
       "Repeat 5–10 repetitions.",
     ],
@@ -39,7 +39,7 @@ export const EXERCISE_INFO: Record<string, ExerciseInfo> = {
     steps: [
       "Raise your hand flat.",
       "Spread your fingers apart.",
-      "Hold for 5 seconds.",
+      "Wait for the ding.",
       "Bring them together.",
       "Repeat 5–10 times.",
     ],
@@ -61,7 +61,7 @@ export const EXERCISE_INFO: Record<string, ExerciseInfo> = {
     steps: [
       "Stretch fingers straight.",
       "Curl each finger.",
-      "Hold for 5 seconds.",
+      "Wait for the ding.",
       "Open curled finger.",
       "Repeat 5–10 times.",
     ],
