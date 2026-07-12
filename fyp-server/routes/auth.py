@@ -1,4 +1,5 @@
 import os
+from dotenv import load_dotenv
 import requests
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -7,7 +8,9 @@ from services.auth import get_current_uid
 
 router = APIRouter()
 
-FIREBASE_WEB_API_KEY = os.environ.get("FIREBASE_WEB_API_KEY", "")
+load_dotenv()
+# FIREBASE_WEB_API_KEY = os.environ.get("FIREBASE_WEB_API_KEY", "")
+FIREBASE_WEB_API_KEY = os.getenv("FIREBASE_WEB_API_KEY", "")
 SIGN_IN_URL = (
     f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword"
     f"?key={FIREBASE_WEB_API_KEY}"
