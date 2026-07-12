@@ -292,26 +292,6 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     setBackendMessage(message);
   };
 
-  const reportStageProgression = useCallback(async (stage: WarmupStage, repsCompleted: number, repsAttempted: number) => {
-    try {
-      const response = await authedFetch("/api/progression/complete-stage", idToken, {
-        method: "POST",
-        body: JSON.stringify({
-          exercise: stage.exercise,
-          repsCompleted,
-          repsAttempted,
-        }),
-      });
-      const data = await response.json();
-      console.log("progression update", { stage: stage.title, status: response.status, data });
-      if (typeof data?.targetReps === "number") {
-        setStageTargets((current) => ({ ...current, [stage.exercise]: data.targetReps }));
-      }
-    } catch (error) {
-      console.log("progression update error", error);
-    }
-  }, [idToken]);
-
   const reportStretchCompletion = useCallback(async (
     stage: WarmupStage,
     repsCompleted: number,
@@ -355,7 +335,6 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     const durationSeconds = stageStartTimeRef.current !== null
       ? (performance.now() - stageStartTimeRef.current) / 1000
       : 0;
-    void reportStageProgression(currentStage, repsCompleted, stageAttemptsRef.current);
     void reportStretchCompletion(currentStage, repsCompleted, stageAttemptsRef.current, durationSeconds);
     stageAttemptsRef.current = 0;
     setCompletedRepsByExercise((current) => ({ ...current, [currentStage.exercise]: { ...counts } }));
@@ -374,7 +353,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     setFingerStatusByHand({ left: null, right: null, single: null });
     setBackendMessage(null);
     setCurrentFeedback(null);
-  }, [reportStageProgression, reportStretchCompletion, stages]);
+  }, [reportStretchCompletion, stages]);
 
   const sendLandmarksToBackend = useCallback(async (stage: WarmupStage, handSide: HandSide, handPoints: HandLandmarks) => {
     if (isSendingRef.current[handSide]) {

@@ -243,7 +243,7 @@ function TargetRepsCard() {
               />
               {outOfRange ? (
                 <span className="text-xs font-medium text-amber-600">
-                  Outside the typical auto-leveled range ({TYPICAL_MIN_TARGET_REPS}–{TYPICAL_MAX_TARGET_REPS}).
+                  This is just an unusual range ({TYPICAL_MIN_TARGET_REPS}–{TYPICAL_MAX_TARGET_REPS}).
                 </span>
               ) : null}
             </label>

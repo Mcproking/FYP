@@ -12,6 +12,7 @@ export default function Home() {
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(() => searchParams.get("error"));
   const [submitting, setSubmitting] = useState(false);
+  const [showResetInfo, setShowResetInfo] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,6 +72,21 @@ export default function Home() {
           </label>
 
           {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowResetInfo(true)}
+              className="text-sm font-semibold text-slate-600 underline decoration-slate-300 decoration-2 underline-offset-4 hover:text-slate-950"
+            >
+              Reset password
+            </button>
+            {showResetInfo ? (
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Please request an admin to reset your password.
+              </p>
+            ) : null}
+          </div>
 
           <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <button type="submit" disabled={submitting} className="bento-button w-full sm:w-auto disabled:cursor-not-allowed disabled:opacity-60">

@@ -13,12 +13,6 @@ BASE_TARGET_REPS = {
 }
 
 
-class StageCompletion(BaseModel):
-    exercise: str
-    repsCompleted: int
-    repsAttempted: int
-
-
 class ProgressionOverride(BaseModel):
     targets: dict[str, int]
 
@@ -45,24 +39,3 @@ async def set_progression(payload: ProgressionOverride, uid: str = Depends(get_c
         updated[exercise] = progression_manager.set_target_reps(uid, exercise, target_reps)
 
     return {"userId": uid, "progression": updated}
-
-
-@router.post("/progression/complete-stage")
-async def complete_stage(payload: StageCompletion, uid: str = Depends(get_current_uid)):
-    base_reps = BASE_TARGET_REPS.get(payload.exercise)
-    if base_reps is None:
-        raise HTTPException(status_code=404, detail="Unknown exercise")
-
-    result = progression_manager.complete_stage(
-        uid,
-        payload.exercise,
-        base_reps,
-        payload.repsCompleted,
-        payload.repsAttempted,
-    )
-
-    return {
-        "userId": uid,
-        "exercise": payload.exercise,
-        **result,
-    }
