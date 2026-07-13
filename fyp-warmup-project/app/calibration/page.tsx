@@ -55,6 +55,7 @@ function CalibrationContent() {
   const [captureStatus, setCaptureStatus] = useState<CaptureStatus>("idle");
   const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
   const [phase, setPhase] = useState<CalibrationPhase>("intro");
+  const [autoAdvanceSecondsLeft, setAutoAdvanceSecondsLeft] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -65,7 +66,7 @@ function CalibrationContent() {
   const handLandmarkerRef = useRef<HandLandmarker | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const neverCalibratedRef = useRef<boolean | null>(null);
-  const autoAdvanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoAdvanceIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const existingCalibrations = useMemo(() => Object.entries(calibrations), [calibrations]);
   const activeStage = CALIBRATABLE_STAGES[activeStageIndex];
@@ -84,10 +85,11 @@ function CalibrationContent() {
   };
 
   const goToStage = (index: number) => {
-    if (autoAdvanceTimeoutRef.current !== null) {
-      clearTimeout(autoAdvanceTimeoutRef.current);
-      autoAdvanceTimeoutRef.current = null;
+    if (autoAdvanceIntervalRef.current !== null) {
+      clearInterval(autoAdvanceIntervalRef.current);
+      autoAdvanceIntervalRef.current = null;
     }
+    setAutoAdvanceSecondsLeft(null);
     const clamped = Math.max(0, Math.min(CALIBRATABLE_STAGES.length - 1, index));
     setActiveStageIndex(clamped);
     armExercise(CALIBRATABLE_STAGES[clamped].exercise, calibrations);
@@ -253,10 +255,21 @@ function CalibrationContent() {
       setMessage(`Saved calibration for ${activeStage.title}.`);
 
       if (neverCalibratedRef.current && activeStageIndex < CALIBRATABLE_STAGES.length - 1) {
-        autoAdvanceTimeoutRef.current = setTimeout(() => {
-          autoAdvanceTimeoutRef.current = null;
-          goToNextStage();
-        }, AUTO_ADVANCE_DELAY_MS);
+        let secondsLeft = AUTO_ADVANCE_DELAY_MS / 1000;
+        setAutoAdvanceSecondsLeft(secondsLeft);
+        autoAdvanceIntervalRef.current = setInterval(() => {
+          secondsLeft -= 1;
+          if (secondsLeft <= 0) {
+            if (autoAdvanceIntervalRef.current !== null) {
+              clearInterval(autoAdvanceIntervalRef.current);
+              autoAdvanceIntervalRef.current = null;
+            }
+            setAutoAdvanceSecondsLeft(null);
+            goToNextStage();
+          } else {
+            setAutoAdvanceSecondsLeft(secondsLeft);
+          }
+        }, 1000);
       }
     } catch (error) {
       console.log("calibration save error", error);
@@ -319,18 +332,19 @@ function CalibrationContent() {
   }, [loading, cameraReady, backendUnavailable, captureStatus, phase]);
 
   const recalibrate = () => {
-    if (autoAdvanceTimeoutRef.current !== null) {
-      clearTimeout(autoAdvanceTimeoutRef.current);
-      autoAdvanceTimeoutRef.current = null;
+    if (autoAdvanceIntervalRef.current !== null) {
+      clearInterval(autoAdvanceIntervalRef.current);
+      autoAdvanceIntervalRef.current = null;
     }
+    setAutoAdvanceSecondsLeft(null);
     setCaptureStatus("idle");
     setMessage(null);
   };
 
   useEffect(() => {
     return () => {
-      if (autoAdvanceTimeoutRef.current !== null) {
-        clearTimeout(autoAdvanceTimeoutRef.current);
+      if (autoAdvanceIntervalRef.current !== null) {
+        clearInterval(autoAdvanceIntervalRef.current);
       }
     };
   }, []);
@@ -343,7 +357,9 @@ function CalibrationContent() {
       : captureStatus === "saving"
         ? "Saving calibration..."
         : captureStatus === "saved"
-          ? "Calibration saved."
+          ? autoAdvanceSecondsLeft !== null
+            ? `Calibration saved. Next stretch in ${autoAdvanceSecondsLeft}...`
+            : "Calibration saved."
           : "Show your hand to begin calibration.";
 
   const topBarStatus = phase === "intro" ? "Watch the demo" : statusHeading;
