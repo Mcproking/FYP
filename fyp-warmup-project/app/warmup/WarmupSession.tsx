@@ -135,7 +135,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   }, [stageTargets]);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || sessionType !== "full") {
       return;
     }
 
@@ -153,7 +153,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     };
 
     void loadProgression();
-  }, [user, idToken]);
+  }, [user, idToken, sessionType]);
 
   const stopCamera = useCallback(() => {
     if (animationFrameRef.current !== null) {
