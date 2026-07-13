@@ -189,6 +189,12 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     return () => registerActiveCameraStop(null);
   }, [stopCamera]);
 
+  useEffect(() => {
+    if (sessionStatus === "complete" || sessionStatus === "stopped") {
+      stopCamera();
+    }
+  }, [sessionStatus, stopCamera]);
+
   // Camera Start with Vision Model
   useEffect(() => {
     const startCamera = async () => {
@@ -234,25 +240,6 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
       stopCamera();
     };
   }, [stopCamera]);
-
-  const restartWarmup = () => {
-    streakSubmittedRef.current = false;
-    stageAttemptsRef.current = 0;
-    stageStartTimeRef.current = performance.now();
-    repCountBaselineRef.current = { left: null, right: null, single: null };
-    stageRepCountRef.current = { left: 0, right: 0, single: 0 };
-    prevCorrectRef.current = { left: false, right: false, single: false };
-    setSessionStatus("running");
-    setPauseReason(null);
-    setActiveStageIndex(0);
-    setStageRepCounts({ left: 0, right: 0, single: 0 });
-    setFingerStatusByHand({ left: null, right: null, single: null });
-    setTotalCorrectReps(0);
-    setBackendMessage(null);
-    setCurrentFeedback(null);
-    setStreakMessage(null);
-    setCompletedRepsByExercise({});
-  };
 
   const stopWarmup = () => {
     setSessionStatus("stopped");
@@ -635,13 +622,6 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
         </div>
 
         <div className="mt-8 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={restartWarmup}
-            className="inline-flex items-center justify-center rounded-[1.25rem] bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-slate-800"
-          >
-            Restart warmup
-          </button>
           <Link
             href={returnTo}
             onClick={stopCamera}
