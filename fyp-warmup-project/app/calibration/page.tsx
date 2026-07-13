@@ -17,6 +17,7 @@ import { UserEmailBadge } from "../components/UserEmailBadge";
 const CAPTURE_SECONDS = 5;
 const SAMPLE_INTERVAL_MS = 150;
 const INTRO_DURATION_MS = 3000;
+const AUTO_ADVANCE_DELAY_MS = 3000;
 const CALIBRATABLE_STAGES = WARMUP_STAGES;
 
 type CalibrationRecord = {
@@ -63,6 +64,8 @@ function CalibrationContent() {
   const streamRef = useRef<MediaStream | null>(null);
   const handLandmarkerRef = useRef<HandLandmarker | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const neverCalibratedRef = useRef<boolean | null>(null);
+  const autoAdvanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const existingCalibrations = useMemo(() => Object.entries(calibrations), [calibrations]);
   const activeStage = CALIBRATABLE_STAGES[activeStageIndex];
@@ -81,6 +84,10 @@ function CalibrationContent() {
   };
 
   const goToStage = (index: number) => {
+    if (autoAdvanceTimeoutRef.current !== null) {
+      clearTimeout(autoAdvanceTimeoutRef.current);
+      autoAdvanceTimeoutRef.current = null;
+    }
     const clamped = Math.max(0, Math.min(CALIBRATABLE_STAGES.length - 1, index));
     setActiveStageIndex(clamped);
     armExercise(CALIBRATABLE_STAGES[clamped].exercise, calibrations);
@@ -108,6 +115,9 @@ function CalibrationContent() {
       const data = await response.json();
       console.log("calibration load response", { status: response.status, data });
       const calibrationMap = (data?.calibrations ?? {}) as CalibrationMap;
+      if (neverCalibratedRef.current === null) {
+        neverCalibratedRef.current = Object.keys(calibrationMap).length === 0;
+      }
       setCalibrations(calibrationMap);
       armExercise(selectedExerciseRef.current, calibrationMap);
     } catch (error) {
@@ -241,6 +251,13 @@ function CalibrationContent() {
       setCalibrations((current) => ({ ...current, [selectedExercise]: data }));
       setCaptureStatus("saved");
       setMessage(`Saved calibration for ${activeStage.title}.`);
+
+      if (neverCalibratedRef.current && activeStageIndex < CALIBRATABLE_STAGES.length - 1) {
+        autoAdvanceTimeoutRef.current = setTimeout(() => {
+          autoAdvanceTimeoutRef.current = null;
+          goToNextStage();
+        }, AUTO_ADVANCE_DELAY_MS);
+      }
     } catch (error) {
       console.log("calibration save error", error);
       setCaptureStatus("idle");
@@ -302,9 +319,21 @@ function CalibrationContent() {
   }, [loading, cameraReady, backendUnavailable, captureStatus, phase]);
 
   const recalibrate = () => {
+    if (autoAdvanceTimeoutRef.current !== null) {
+      clearTimeout(autoAdvanceTimeoutRef.current);
+      autoAdvanceTimeoutRef.current = null;
+    }
     setCaptureStatus("idle");
     setMessage(null);
   };
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimeoutRef.current !== null) {
+        clearTimeout(autoAdvanceTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const hasExistingCalibration = Boolean(calibrations[selectedExercise]);
 
