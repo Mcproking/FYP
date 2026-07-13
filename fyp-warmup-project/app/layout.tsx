@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FYP Warmup Project",
-  description: "Bento-style rehab pose tracking interface",
+  title: "Fully Blown up Warmup",
+  description: "Rehab Pose Tracking Interface",
 };
 
 export default function RootLayout({
@@ -25,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full bg-[radial-gradient(circle_at_top,_rgba(245,158,11,0.16),_transparent_34%),linear-gradient(180deg,_#f8fafc_0%,_#eef2ff_100%)] text-slate-950">
+      <body className="min-h-full bg-[radial-gradient(circle_at_bottom_left,rgba(245,158,11,0.16),transparent_34%),linear-gradient(-90deg,#f8fafc_0%,#eef2ff_100%)] text-slate-950">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
