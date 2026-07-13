@@ -532,7 +532,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   }, [sendLandmarksToBackend, stages]);
 
   useEffect(() => {
-    if (sessionStatus !== "complete" || streakSubmittedRef.current) {
+    if (sessionStatus !== "complete" || sessionType !== "full" || streakSubmittedRef.current) {
       return;
     }
 
@@ -563,7 +563,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
     };
 
     void updateStreak();
-  }, [sessionStatus, idToken]);
+  }, [sessionStatus, idToken, sessionType]);
 
   const statusLabel =
     sessionStatus === "running"
@@ -587,7 +587,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
         </h2>
         <p className="mt-3 max-w-2xl text-base leading-7 text-slate-600">
           You completed {totalCorrectReps} reps across {stages.length} stretches.
-          {streakSubmitting ? " Saving your streak..." : streakMessage ? ` ${streakMessage}` : ""}
+          {sessionType === "full" ? (streakSubmitting ? " Saving your streak..." : streakMessage ? ` ${streakMessage}` : "") : ""}
         </p>
 
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
