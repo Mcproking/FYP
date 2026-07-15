@@ -79,20 +79,6 @@ async def save_calibration(exercise_name: str, payload: CalibrationCapture, uid:
             threshold = measurement
     elif exercise_name == "flexing_finger":
         measurement, threshold = _aggregate_metric(finger_curl_angle, payload, exercise_name, min, CURL_MARGIN)
-    elif exercise_name == "wrist_flexor":
-        landmarks = _require_landmarks(payload, exercise_name)
-        measurement = angle(landmarks[5], landmarks[0], landmarks[9])
-        threshold = measurement
-    elif exercise_name == "wrist_extensor":
-        landmarks = _require_landmarks(payload, exercise_name)
-        measurement = angle(landmarks[5], landmarks[0], landmarks[9])
-        threshold = measurement
-    elif exercise_name == "reverse_prayer":
-        if payload.hand1 is None or payload.hand2 is None:
-            raise HTTPException(status_code=400, detail="reverse_prayer calibration requires hand1 and hand2")
-
-        measurement = distance(payload.hand1[0], payload.hand2[0])
-        threshold = measurement
     else:
         raise HTTPException(status_code=404, detail="Unknown exercise")
 
