@@ -17,7 +17,7 @@ class CalibrationManager:
             return default
         return snapshot.to_dict().get("values", {}).get(key, default)
 
-    def set_exercise_calibration(self, user_id, exercise, measurement, threshold=None, metric=None, metadata=None):
+    def set_exercise_calibration(self, user_id, exercise, measurement, threshold=None, metric=None, metadata=None, extra=None):
         record = {
             "measurement": measurement,
             "threshold": measurement if threshold is None else threshold,
@@ -25,6 +25,8 @@ class CalibrationManager:
             "metadata": metadata or {},
             "capturedAt": time.time(),
         }
+        if extra:
+            record.update(extra)
         self._exercise_doc(user_id, exercise).set(record)
         return record
 

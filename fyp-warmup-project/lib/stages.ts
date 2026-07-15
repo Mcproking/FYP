@@ -14,7 +14,7 @@ export const WARMUP_STAGES: WarmupStage[] = [
   {
     title: "Grip squeezing",
     instruction: "Close your hand in a squeeze.",
-    calibration: "Close your hand in a squeeze.",
+    calibration: "Squeeze your hand into a tight fist, then open it wide. Repeat a couple of times.",
     endpoint: "/api/grip-squeeze",
     exercise: "grip_squeeze",
     targetReps: 5,

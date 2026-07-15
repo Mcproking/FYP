@@ -76,13 +76,15 @@ async def grip_squeeze(data: HandData):
         grip_ratio
     )
 
-    closed_threshold = calibration_manager.get_exercise_threshold(
-        data.user_id,
-        "grip_squeeze",
-        DEFAULT_CLOSED_GRIP_RATIO
-    )
+    calibration = calibration_manager.get_exercise_calibration(data.user_id, "grip_squeeze")
 
-    open_threshold = max(DEFAULT_OPEN_GRIP_RATIO, closed_threshold * 1.6)
+    closed_threshold = (calibration or {}).get("threshold", DEFAULT_CLOSED_GRIP_RATIO)
+    open_threshold = (calibration or {}).get("openThreshold", DEFAULT_OPEN_GRIP_RATIO)
+
+    # Safety floor: never let a calibrated (or default) open threshold sit at
+    # or below the closed threshold, or the state machine could never
+    # transition back to OPEN.
+    open_threshold = max(open_threshold, closed_threshold * 1.1)
 
     state_data = grip_machine.update(
         key,

@@ -19,6 +19,12 @@ MIN_WINDOW_FRAMES = 10
 SPREAD_MARGIN = 0.85
 GRIP_MARGIN = 1.15
 CURL_MARGIN = 1.15
+OPEN_MARGIN = 0.85
+
+# Safety floor so a degenerate calibration capture can never produce an open
+# threshold at or below the closed threshold, which would make the grip
+# state machine unable to ever transition back to OPEN.
+OPEN_THRESHOLD_FLOOR_RATIO = 1.1
 
 
 def _require_landmarks(payload, exercise_name):
@@ -48,10 +54,29 @@ def _aggregate_metric(metric_fn, payload, exercise_name, pick, margin):
 
 @router.post("/calibration/{exercise_name}")
 async def save_calibration(exercise_name: str, payload: CalibrationCapture, uid: str = Depends(get_current_uid)):
+    extra = None
+
     if exercise_name == "finger_spread":
         measurement, threshold = _aggregate_metric(finger_spread_ratio, payload, exercise_name, max, SPREAD_MARGIN)
     elif exercise_name == "grip_squeeze":
-        measurement, threshold = _aggregate_metric(grip_ratio, payload, exercise_name, min, GRIP_MARGIN)
+        if payload.landmarksWindow is not None:
+            if len(payload.landmarksWindow) < MIN_WINDOW_FRAMES:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Not enough hand data captured — try again",
+                )
+
+            values = [grip_ratio(frame) for frame in payload.landmarksWindow]
+            measurement = min(values)
+            threshold = measurement * GRIP_MARGIN
+
+            open_measurement = max(values)
+            open_threshold = max(open_measurement * OPEN_MARGIN, threshold * OPEN_THRESHOLD_FLOOR_RATIO)
+            extra = {"openThreshold": round(open_threshold, 4)}
+        else:
+            landmarks = _require_landmarks(payload, exercise_name)
+            measurement = grip_ratio(landmarks)
+            threshold = measurement
     elif exercise_name == "flexing_finger":
         measurement, threshold = _aggregate_metric(finger_curl_angle, payload, exercise_name, min, CURL_MARGIN)
     elif exercise_name == "wrist_flexor":
@@ -78,6 +103,7 @@ async def save_calibration(exercise_name: str, payload: CalibrationCapture, uid:
         threshold=round(threshold, 4),
         metric=exercise_name,
         metadata={"timestamp": payload.timestamp},
+        extra=extra,
     )
 
     return {
