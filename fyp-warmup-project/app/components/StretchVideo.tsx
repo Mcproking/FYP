@@ -6,12 +6,14 @@ import type { WarmupStage } from "@/lib/stages";
 type StretchVideoProps = {
   stage: WarmupStage;
   className?: string;
+  videoSrc?: string;
 };
 
-export default function StretchVideo({ stage, className = "aspect-video w-full rounded-[1.1rem] bg-black object-cover" }: StretchVideoProps) {
+export default function StretchVideo({ stage, className = "aspect-video w-full rounded-[1.1rem] bg-black object-cover", videoSrc }: StretchVideoProps) {
+  const src = videoSrc ?? stage.videoSrc;
   const [erroredVideoSrc, setErroredVideoSrc] = useState<string | null>(null);
 
-  if (erroredVideoSrc === stage.videoSrc) {
+  if (erroredVideoSrc === src) {
     return (
       <div className={`flex items-center justify-center rounded-[1.1rem] border border-dashed border-white/20 bg-white/5 text-center text-sm text-slate-200 ${className}`}>
         <div>
@@ -24,12 +26,15 @@ export default function StretchVideo({ stage, className = "aspect-video w-full r
 
   return (
     <video
-      key={stage.videoSrc}
-      src={stage.videoSrc}
+      key={src}
+      src={src}
       controls
+      autoPlay
+      loop
       muted
+      playsInline
       className={className}
-      onError={() => setErroredVideoSrc(stage.videoSrc)}
+      onError={() => setErroredVideoSrc(src)}
     />
   );
 }

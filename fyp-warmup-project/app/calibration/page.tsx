@@ -16,7 +16,7 @@ import { UserEmailBadge } from "../components/UserEmailBadge";
 
 const CAPTURE_SECONDS = 5;
 const SAMPLE_INTERVAL_MS = 150;
-const INTRO_DURATION_MS = 3000;
+const INTRO_DURATION_MS = 8000;
 const AUTO_ADVANCE_DELAY_MS = 3000;
 const CALIBRATABLE_STAGES = WARMUP_STAGES;
 
@@ -460,7 +460,7 @@ function CalibrationContent() {
               ? "inset-0 rounded-[2rem]"
               : "top-4 right-4 w-40 rounded-[1rem] shadow-[0_8px_32px_rgba(0,0,0,0.4)] ring-1 ring-white/20"
           }`}>
-            <StretchVideo stage={activeStage} className="h-full w-full object-cover" />
+            <StretchVideo stage={activeStage} videoSrc={activeStage.calibrationVideoSrc ?? activeStage.videoSrc} className="h-full w-full object-cover" />
             <div className={`absolute inset-0 flex items-end p-3 transition-opacity duration-500 ${phase === "intro" ? "opacity-100" : "opacity-0"}`}>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Watch the demo</p>
             </div>

@@ -6,6 +6,7 @@ export type WarmupStage = {
   targetReps: number;
   demo: string;
   videoSrc: string;
+  calibrationVideoSrc?: string;
   bilateral: boolean;
   calibration: string;
 };
@@ -20,6 +21,7 @@ export const WARMUP_STAGES: WarmupStage[] = [
     targetReps: 5,
     demo: "Grip squeeze demo placeholder",
     videoSrc: "/videos/grip-squeeze.mp4",
+    calibrationVideoSrc: "/videos/grip-squeeze-calibration.webm",
     bilateral: true,
   },
   {
@@ -31,6 +33,7 @@ export const WARMUP_STAGES: WarmupStage[] = [
     targetReps: 5,
     demo: "Finger spread demo placeholder",
     videoSrc: "/videos/finger-spread.mp4",
+    calibrationVideoSrc: "/videos/finger-spread-calibration.webm",
     bilateral: true,
   },
   {
@@ -42,6 +45,7 @@ export const WARMUP_STAGES: WarmupStage[] = [
     targetReps: 5,
     demo: "Flexing finger demo placeholder",
     videoSrc: "/videos/flexing-finger.mp4",
+    calibrationVideoSrc: "/videos/flexing-finger-calibration.webm",
     bilateral: true,
   },
 ];
