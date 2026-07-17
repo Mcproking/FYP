@@ -49,6 +49,7 @@ function getHandSide(categoryName: string | undefined): HandSide {
 }
 
 const SEND_INTERVAL_MS = 1000 / 6;
+const INTRO_DURATION_MS = 7000;
 
 async function readResponseBody(response: Response) {
   const contentType = response.headers.get("content-type") ?? "";
@@ -98,6 +99,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
   const [stageTargets, setStageTargets] = useState<Record<string, number>>({});
   const [completedRepsByExercise, setCompletedRepsByExercise] = useState<Record<string, Record<HandSide, number>>>({});
   const [fingerStatusByHand, setFingerStatusByHand] = useState<Record<HandSide, boolean[] | null>>({ left: null, right: null, single: null });
+  const [phase, setPhase] = useState<"intro" | "capturing">("intro");
 
   const activeStage = stages[activeStageIndex];
   const nextStage = stages[activeStageIndex + 1];
@@ -128,6 +130,12 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
 
   useEffect(() => {
     activeStageIndexRef.current = activeStageIndex;
+  }, [activeStageIndex]);
+
+  useEffect(() => {
+    setPhase("intro");
+    const timeout = setTimeout(() => setPhase("capturing"), INTRO_DURATION_MS);
+    return () => clearTimeout(timeout);
   }, [activeStageIndex]);
 
   useEffect(() => {
@@ -636,7 +644,7 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
 
   return (
     <div className="grid gap-6">
-      {/* <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-[2rem] px-5 py-4 sm:px-6">
+      <div className="bento-card flex flex-wrap items-center justify-between gap-3 rounded-[2rem] px-5 py-4 sm:px-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">Camera warmup</p>
           <p className="mt-1 text-sm text-slate-500">Keep the hand in frame and follow the current stretch cue.</p>
@@ -645,65 +653,75 @@ export default function WarmupSession({ stages = BASE_STAGES, returnTo = "/dashb
           <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{statusLabel}</div>
           <div className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{sessionStatus === "stopped" ? "Done" : `${activeStageIndex + 1}/${stages.length}`}</div>
         </div>
-      </div> */}
+      </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
-          <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover opacity-95" />
-          <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.08),transparent_55%),linear-gradient(180deg,rgba(2,6,23,0.1),rgba(2,6,23,0.45))]" />
+      {(() => {
+        const showStatus = phase === "capturing" || sessionStatus === "stopped" || sessionStatus === "error";
+        return (
+          <div className="relative aspect-video w-full overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
+            {/* Camera feed */}
+            <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover opacity-95" />
+            <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
-          <div className="absolute inset-0 flex items-end p-5 sm:p-6">
-            <div className="w-full rounded-[1.5rem] border border-white/15 bg-slate-950/55 p-4 text-white backdrop-blur-md sm:p-5">
-              {sessionStatus === "paused" ? (
-                <div className="grid gap-2">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">Warmup paused</p>
-                  <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{pauseReason === "backend_error" ? "The backend is having trouble right now." : "No hand detected."}</h2>
-                  <p className="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">{backendMessage ?? "Put your hand back in frame to continue."}</p>
-                </div>
-              ) : sessionStatus === "stopped" ? (
-                <div className="grid gap-2">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">Warmup stopped</p>
-                  <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">The session has been ended.</h2>
-                  <p className="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">Restart when you want to begin the guided routine again.</p>
-                </div>
-              ) : sessionStatus === "error" ? (
-                <div className="grid gap-2">
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-rose-300">Camera error</p>
-                  <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">The warmup cannot start without camera access.</h2>
-                  <p className="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">{cameraError ?? "Please allow camera permissions and reload the page."}</p>
-                </div>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_auto] sm:items-end">
-                  <div>
-                    <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-300">Stage {activeStageIndex + 1} of {stages.length}</p>
-                    <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{activeStage.title}</h2>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">{currentFeedback ?? activeStage.instruction}</p>
+            {/* Gradient + status card — fade in once the intro has played (or immediately for paused/stopped/error) */}
+            <div className={`absolute inset-0 bg-[linear-gradient(180deg,rgba(2,6,23,0.08),rgba(2,6,23,0.42))] transition-opacity duration-700 ${showStatus ? "opacity-100" : "opacity-0"}`} />
+            <div className={`absolute inset-0 flex items-end p-5 transition-opacity duration-700 sm:p-6 ${showStatus ? "opacity-100" : "opacity-0"}`}>
+              <div className="w-full rounded-[1.5rem] border border-white/15 bg-slate-950/55 p-4 text-white backdrop-blur-md sm:p-5">
+                {sessionStatus === "paused" ? (
+                  <div className="grid gap-2">
+                    <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-300">Warmup paused</p>
+                    <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{pauseReason === "backend_error" ? "The backend is having trouble right now." : "No hand detected."}</h2>
+                    <p className="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">{backendMessage ?? "Put your hand back in frame to continue."}</p>
                   </div>
-                  <div className="rounded-[1.25rem] border border-white/15 bg-white/10 px-4 py-3 text-right">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300">Current reps</p>
-                    {activeStage.bilateral ? (
-                      <div className="mt-1 flex gap-4">
-                        <span className="text-2xl font-semibold tabular-nums sm:text-3xl">L {stageRepCounts.left}/{activeTargetReps}</span>
-                        <span className="text-2xl font-semibold tabular-nums sm:text-3xl">R {stageRepCounts.right}/{activeTargetReps}</span>
-                      </div>
-                    ) : (
-                      <p className="mt-1 text-3xl font-semibold tabular-nums sm:text-4xl">{stageRepCounts.single}/{activeTargetReps}</p>
-                    )}
+                ) : sessionStatus === "stopped" ? (
+                  <div className="grid gap-2">
+                    <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-300">Warmup stopped</p>
+                    <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">The session has been ended.</h2>
+                    <p className="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">Restart when you want to begin the guided routine again.</p>
                   </div>
-                </div>
-              )}
+                ) : sessionStatus === "error" ? (
+                  <div className="grid gap-2">
+                    <p className="text-sm font-semibold uppercase tracking-[0.2em] text-rose-300">Camera error</p>
+                    <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">The warmup cannot start without camera access.</h2>
+                    <p className="max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">{cameraError ?? "Please allow camera permissions and reload the page."}</p>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_auto] sm:items-end">
+                    <div>
+                      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-300">Stage {activeStageIndex + 1} of {stages.length}</p>
+                      <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{activeStage.title}</h2>
+                      <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-200 sm:text-base">{currentFeedback ?? activeStage.instruction}</p>
+                    </div>
+                    <div className="rounded-[1.25rem] border border-white/15 bg-white/10 px-4 py-3 text-right">
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300">Current reps</p>
+                      {activeStage.bilateral ? (
+                        <div className="mt-1 flex gap-4">
+                          <span className="text-2xl font-semibold tabular-nums sm:text-3xl">L {stageRepCounts.left}/{activeTargetReps}</span>
+                          <span className="text-2xl font-semibold tabular-nums sm:text-3xl">R {stageRepCounts.right}/{activeTargetReps}</span>
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-3xl font-semibold tabular-nums sm:text-4xl">{stageRepCounts.single}/{activeTargetReps}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Demo video overlay — full size during intro, PiP corner once capturing/paused/stopped/error */}
+            <div className={`absolute overflow-hidden transition-all duration-700 ease-in-out ${
+              showStatus
+                ? "top-4 right-4 w-40 rounded-[1rem] shadow-[0_8px_32px_rgba(0,0,0,0.4)] ring-1 ring-white/20"
+                : "inset-0 rounded-[2rem]"
+            }`}>
+              <StretchVideo stage={activeStage} className="h-full w-full object-cover" />
+              <div className={`absolute inset-0 flex items-end p-3 transition-opacity duration-500 ${showStatus ? "opacity-0" : "opacity-100"}`}>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Watch the demo</p>
+              </div>
             </div>
           </div>
-        </section>
-
-        <section className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-900 shadow-[0_30px_80px_rgba(15,23,42,0.12)]">
-          <div className="absolute left-5 top-5 z-10 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.24em] text-white backdrop-blur-md sm:left-6 sm:top-6">
-            Video demo
-          </div>
-          <StretchVideo stage={activeStage} className="h-full w-full object-cover" />
-        </section>
-      </div>
+        );
+      })()}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="bento-card rounded-[1.5rem] p-4">
